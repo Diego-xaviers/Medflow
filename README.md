@@ -16,25 +16,13 @@ npm install
 
 ### 2. Criar o banco PostgreSQL
 
-**Caminho recomendado — provisionar pelo próprio painel da Vercel:**
-
-1. Crie o projeto na Vercel (importando o repositório do GitHub)
-2. No projeto, vá em **Storage → Create Database**
-3. Escolha **Neon** (Postgres) no Marketplace e siga o fluxo
-4. Pronto: a Vercel injeta o `DATABASE_URL` nas variáveis de ambiente do projeto automaticamente — você não precisa copiar nada
-
-Assim fica tudo num painel só e numa fatura só. Vale saber: contratar a Neon direto em neon.tech sai um pouco mais barato (a Vercel cobra uma margem), então se o custo apertar lá na frente, dá pra migrar.
-
-**Para rodar localmente**, puxe as variáveis do projeto Vercel:
+Para desenvolvimento, um Postgres em Docker basta:
 
 ```bash
-npx vercel link
-npx vercel env pull .env
+docker run --name diop-db -e POSTGRES_PASSWORD=senha -p 5432:5432 -d postgres:16
 ```
 
-**Alternativas** (se preferir não usar o Marketplace):
-- **Neon** direto em neon.tech — plano free
-- **Docker local**: `docker run --name diop-db -e POSTGRES_PASSWORD=senha -p 5432:5432 -d postgres`
+Em produção o banco roda na VPS, criado pelo Dokploy (veja **Deploy na VPS** abaixo).
 
 ### 3. Configurar as variáveis de ambiente
 
@@ -195,58 +183,51 @@ tela ou rota nova que receba `AAAA-MM-DD`, use esses helpers.
 - **Perfil** — nome, e-mail de acesso e troca de senha (que exige a senha
   atual). Salvar renova a sessão, então o cabeçalho reflete a mudança na hora.
 
-## Deploy na Vercel
+## Deploy na VPS (Dokploy)
 
-1. Suba o projeto para o GitHub
-2. Na Vercel: **Add New → Project** e importe o repositório
-3. Provisione o banco em **Storage → Create Database → Neon** (o `DATABASE_URL` entra sozinho)
-4. Em **Settings → Environment Variables**, confira e adicione:
+O app roda numa VPS com [Dokploy](https://dokploy.com), que cuida do build pelo
+`Dockerfile`, do HTTPS (Traefik + Let's Encrypt) e do Postgres.
 
-| Variável | Valor |
-|---|---|
-| `DATABASE_URL` | A string **pooled** do Neon — veja o aviso abaixo |
-| `NEXTAUTH_SECRET` | `openssl rand -base64 32` (um valor novo, nunca o do `.env.example`) |
-| `NEXTAUTH_URL` | A URL final do projeto, ex: `https://diop.com.br` |
+1. **Banco:** no projeto do Dokploy, **Create Service → Database → PostgreSQL**.
+   Copie a **Internal Connection URL** (só funciona dentro da rede do Dokploy;
+   não exponha a porta do banco).
+2. **App:** **Create Service → Application**, fonte GitHub, branch `main`,
+   **Build Type: Dockerfile**. Ative o **Autodeploy** para publicar a cada push.
+3. **Environment:** cole as variáveis de
+   [`deploy/env.producao.example`](deploy/env.producao.example) com os valores reais
+   (`DATABASE_URL` = a URL interna do passo 1).
+4. **Domains:** `diop.com.br`, porta do container `3000`, HTTPS ligado com
+   certificado Let's Encrypt. O DNS (registro A) precisa apontar para o IP da VPS antes.
+5. **Deploy.** Ao subir, o container roda `prisma db push` e cria/atualiza as
+   tabelas sozinho. Se a mudança de schema apagar dados, o `db push` recusa e o
+   app não sobe: veja o log, faça backup e aplique à mão.
 
-5. Faça o deploy
+### Cron do WhatsApp
 
-### ⚠️ Use a conexão *pooled* do Neon
+Em **Application → Schedules**, crie um job de hora em hora (`0 * * * *`) que
+roda dentro do próprio container:
 
-Em serverless cada invocação abre a própria conexão com o banco. Sem o pooler,
-o limite do Neon estoura sob carga e a aplicação passa a devolver erro de
-conexão — justamente quando há gente usando.
-
-O host pooled é o mesmo, com `-pooler` no primeiro rótulo:
-
-```
-# ❌ direta — não use em produção
-postgresql://...@ep-nome-do-banco.sa-east-1.aws.neon.tech/neondb?sslmode=require
-
-# ✅ pooled
-postgresql://...@ep-nome-do-banco-pooler.sa-east-1.aws.neon.tech/neondb?sslmode=require
+```bash
+node -e "fetch('http://localhost:3000/api/cron/whatsapp',{headers:{authorization:'Bearer '+process.env.CRON_SECRET}}).then(r=>process.exit(r.ok?0:1))"
 ```
 
-Além de aguentar carga, ela é mais rápida: medido neste projeto, a mesma
-consulta levou **2237 ms na direta e 320 ms na pooled**.
+A rota recusa qualquer chamada sem o `CRON_SECRET`.
 
-Se a Vercel injetou o `DATABASE_URL` sozinha pelo Marketplace, confira: ela
-costuma entregar as duas e nem sempre a pooled é a escolhida.
+### Backup do banco
+
+No Postgres do Dokploy, **Backups**: cadastre um destino S3 (em
+**Settings → S3 Destinations**) e agende um backup diário. Backup só na própria
+VPS não protege contra perda da VPS.
 
 ### Depois do primeiro deploy
 
-Crie as tabelas apontando para o banco de produção. Passe a URL na própria
-linha de comando para não sobrescrever o seu `.env` de desenvolvimento:
-
-```bash
-DATABASE_URL="postgresql://...-pooler.../neondb?sslmode=require" npx prisma db push
-```
-
 O **seed é para desenvolvimento** — ele cria a Ótica Exemplo com pacientes
 fictícios e senhas iguais para todo mundo, escritas neste README. Em produção,
-crie só o super admin e cadastre os consultórios pela tela:
+crie só o super admin e cadastre os consultórios pela tela. No **Terminal** do
+app no Dokploy:
 
 ```bash
-DATABASE_URL="postgresql://...-pooler.../neondb?sslmode=require" npx tsx prisma/criarSuperAdmin.ts "Seu Nome" seu@email.com
+npx tsx prisma/criarSuperAdmin.ts "Seu Nome" seu@email.com
 ```
 
 O script pede a senha no terminal (ela não fica no histórico) e recusa criar um
@@ -358,13 +339,3 @@ storage de arquivos contratado. O navegador recorta no quadrado e reduz para
 Ela **não** entra no token de sessão de propósito: o cookie do NextAuth
 estouraria. O cabeçalho busca a foto numa chamada à parte, que o SWR mantém em
 cache entre as telas.
-
-### Região das funções
-
-O banco Neon deste projeto está em **sa-east-1 (São Paulo)**. Por padrão a
-Vercel executa as funções em Washington (`iad1`), então cada consulta ao banco
-atravessaria o continente e voltaria — em telas como o Dashboard, que fazem
-dezenas de consultas, isso aparece.
-
-O [`vercel.json`](vercel.json) fixa as funções em `gru1` (São Paulo), do lado do
-banco. Se um dia o banco mudar de região, mude aqui junto.

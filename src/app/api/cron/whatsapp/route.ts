@@ -4,8 +4,8 @@ import { prisma } from '@/lib/prisma'
 import { rodadaDoConsultorio } from '@/lib/conversasServidor'
 
 /**
- * Cron de hora em hora (vercel.json): uma rodada de envio por consultório com
- * WhatsApp conectado. A Vercel manda `Authorization: Bearer ${CRON_SECRET}`;
+ * Cron de hora em hora (Schedule do Dokploy, ver README): uma rodada de envio por
+ * consultório com WhatsApp conectado. O job manda `Authorization: Bearer ${CRON_SECRET}`;
  * sem o segredo configurado a rota nunca abre.
  */
 export const maxDuration = 300

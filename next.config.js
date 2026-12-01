@@ -11,7 +11,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https:",
-  "connect-src 'self' https://*.vercel-insights.com wss:",
+  "connect-src 'self' wss:",
   // A vitrine embute `/demo` num iframe para a pessoa navegar no sistema
   // antes de pagar. Por isso 'self' nos dois: a página pode embutir filho do
   // mesmo site, e páginas do mesmo site podem nos embutir. Continua barrado
