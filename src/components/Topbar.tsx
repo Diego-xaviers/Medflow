@@ -13,6 +13,7 @@ import BuscaGlobal from './BuscaGlobal'
 import InstalarApp from './InstalarApp'
 import { fetcher } from '@/lib/fetcher'
 import { appUrl } from '@/lib/rotas'
+import { SimboloDiop } from '@/components/SimboloDiop'
 
 const rotuloPapel: Record<string, string> = {
   SUPER_ADMIN: 'Administrador', DONO: 'Optometrista',
@@ -36,9 +37,7 @@ export default function Topbar({ aoAbrirMenu }: { aoAbrirMenu?: () => void } = {
         <button onClick={aoAbrirMenu} aria-label="Abrir menu" className="btn-icone shrink-0">
           <Menu size={20} strokeWidth={2} />
         </button>
-        <div className="w-7 h-7 rounded-lg bg-brand-500 flex items-center justify-center shrink-0">
-          <span className="text-brand-950 font-black text-[14px] leading-none" style={{ letterSpacing: '-1.5px', marginRight: '-1px' }}>+</span>
-        </div>
+        <SimboloDiop className="w-7 h-7 shrink-0 text-brand-600 dark:text-brand-500" />
         <p className="text-[14px] font-semibold tracking-apertado">Diop</p>
       </div>
 

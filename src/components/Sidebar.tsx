@@ -11,6 +11,7 @@ import {
 import { podeAbrir, type PapelUsuario } from '@/lib/permissoes'
 import { planoLibera, type PlanoNome } from '@/lib/planos'
 import { appUrl, telaDaUrl } from '@/lib/rotas'
+import { SimboloDiop } from '@/components/SimboloDiop'
 
 export const principais = [
   { label: 'Dashboard', icon: LayoutGrid, href: '/' },
@@ -139,9 +140,7 @@ export default function Sidebar({ aoNavegar, variante = 'fixa' }: { aoNavegar?: 
   return (
     <aside className="w-[236px] shrink-0 border-r border-neutro-200 dark:border-neutro-800 bg-white dark:bg-neutro-950 h-screen sticky top-0 flex flex-col">
       <div className="flex items-center gap-2.5 px-4 h-[60px] border-b border-neutro-200 dark:border-neutro-800">
-        <div className="w-8 h-8 rounded-[9px] bg-brand-500 flex items-center justify-center shadow-suave flex-shrink-0">
-          <span className="text-brand-950 font-black text-[18px] leading-none" style={{ letterSpacing: '-2px', marginRight: '-1px' }}>+</span>
-        </div>
+        <SimboloDiop className="w-8 h-8 shrink-0 text-brand-600 dark:text-brand-500" />
         <div>
           <p className="text-[15px] font-bold leading-none" style={{ letterSpacing: '-0.025em' }}>Diop</p>
           <p className="text-[9px] font-semibold tracking-widest text-neutro-400 dark:text-neutro-600 mt-1 uppercase">

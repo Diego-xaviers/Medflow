@@ -14,6 +14,7 @@ import {
   TETO_USUARIOS,
   type PlanoNome,
 } from '@/lib/planos'
+import { SimboloDiop } from '@/components/SimboloDiop'
 
 /**
  * O cadastro que a própria pessoa faz, vindo do card de plano da vitrine.
@@ -94,12 +95,7 @@ export default function Cadastro() {
       <header className="border-b border-neutro-200 dark:border-neutro-800">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-[64px] flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-brand-500 flex items-center justify-center shadow-lg shadow-brand-500/20">
-              <span
-                className="text-brand-950 font-black text-[20px] leading-none"
-                style={{ letterSpacing: '-2px', marginRight: '-1px' }}
-              >+</span>
-            </div>
+            <SimboloDiop className="w-9 h-9 shrink-0 text-brand-600 dark:text-brand-500" />
             <p className="text-[15px] font-bold tracking-apertado">Diop</p>
           </Link>
           <Link href="/login" className="btn-suave text-[13px] px-3 py-2">

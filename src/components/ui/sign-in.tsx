@@ -9,6 +9,7 @@ import { Eye, EyeOff, Loader2, LogIn } from 'lucide-react'
 import { CHAVE_BOAS_VINDAS } from '@/components/BoasVindas'
 import { CHAVE_SESSAO_ATIVA } from '@/components/Moldura'
 import { BASE_APP } from '@/lib/rotas'
+import { SimboloDiop } from '@/components/SimboloDiop'
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 
@@ -130,12 +131,7 @@ export function SignInDiop({ depoimentos = [] }: SignInDiopProps) {
         >
           {/* Logo */}
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-brand-500 flex items-center justify-center shadow-lg shadow-brand-500/20 flex-shrink-0">
-              <span
-                className="text-brand-950 font-black text-[22px] leading-none"
-                style={{ letterSpacing: '-2px', marginRight: '-1px' }}
-              >+</span>
-            </div>
+            <SimboloDiop className="w-10 h-10 shrink-0 text-brand-600 dark:text-brand-500" />
             <div>
               <p className="text-[16px] font-bold leading-none" style={{ letterSpacing: '-0.025em' }}>Diop</p>
               <p className="text-[9px] font-semibold tracking-widest text-neutro-400 mt-0.5 uppercase">Gestão Clínica</p>
@@ -267,7 +263,7 @@ export function SignInDiop({ depoimentos = [] }: SignInDiopProps) {
             className="absolute top-7 left-7 right-7"
           >
             <div className="inline-flex items-center gap-2 bg-brand-500/90 backdrop-blur-sm rounded-full px-3 py-1.5 mb-4">
-              <span className="text-brand-950 font-black text-[12px]" style={{ letterSpacing: '-1px' }}>+</span>
+              <SimboloDiop className="w-3.5 h-3.5 text-brand-950" />
               <span className="text-brand-950 text-[12px] font-semibold">Diop</span>
             </div>
             <h2

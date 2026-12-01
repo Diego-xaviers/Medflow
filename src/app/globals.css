@@ -92,8 +92,8 @@
            hover:bg-neutro-800 dark:hover:bg-neutro-100 shadow-suave;
   }
 
-  /* Verde ZipPay é claro: texto escuro sobre ele para contraste WCAG */
-  .btn-marca { @apply btn bg-brand-500 text-brand-950 font-semibold hover:bg-brand-400 shadow-suave; }
+  /* Como no manual da Diop: Verde Profundo com texto branco (contraste AA). */
+  .btn-marca { @apply btn bg-brand-600 text-white font-semibold hover:bg-brand-700 shadow-suave; }
 
   .btn-suave {
     @apply btn border border-neutro-200 dark:border-neutro-700

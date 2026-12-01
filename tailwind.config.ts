@@ -17,24 +17,25 @@ export default {
         extrabold: '800',
       },
       colors: {
-        // ZipPay green — vibrante, usado com parcimônia como único acento
+        // Diop — Verde Íris (#0AA89B) e Verde Profundo (#087770) do manual da marca.
+        // 600 é o verde profundo: é o tom de texto/ícone sobre branco (contraste AA).
         brand: {
-          50:  '#eafff5',
-          100: '#c6fde4',
-          200: '#8df9cb',
-          300: '#47eeaa',
-          400: '#18e28d',
-          500: '#00DC82',  // cor exata ZipPay
-          600: '#00b368',
-          700: '#008c52',
-          800: '#006e40',
-          900: '#005535',
-          950: '#002b1c',
+          50:  '#E8F7F5',
+          100: '#C3EAE6',
+          200: '#84D6CE',
+          300: '#42C2B6',
+          400: '#1FB4A7',
+          500: '#0AA89B',  // Verde Íris
+          600: '#087770',  // Verde Profundo
+          700: '#066660',
+          800: '#055A54',
+          900: '#033D3A',
+          950: '#022321',
         },
-        // Cinzas neutros puros — zero tom de cor, exatamente como ZipPay
+        // Cinzas neutros. 100 = Branco Analítico, 950 = Preto Óptico (manual Diop)
         neutro: {
           50:  '#f7f7f7',
-          100: '#f0f0f0',
+          100: '#F1F1F1',
           200: '#e4e4e4',
           300: '#d0d0d0',
           400: '#a3a3a3',
@@ -43,7 +44,7 @@ export default {
           700: '#404040',
           800: '#262626',
           900: '#171717',
-          950: '#0a0a0a',
+          950: '#060606',
         },
       },
       boxShadow: {

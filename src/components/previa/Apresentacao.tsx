@@ -37,6 +37,7 @@ import { linkContatoWhatsApp } from '@/lib/contato'
 import { data as formatarData } from '@/lib/formato'
 import Previa from './Previa'
 import { TelaAgenda, TelaFinanceiro, TelaProntuario, TelaReceita } from './telas'
+import { SimboloDiop } from '@/components/SimboloDiop'
 
 /**
  * O sistema de verdade só entra no pacote de quem rola até o quadro — são as
@@ -192,14 +193,7 @@ function Topo({ linkDemo, temBlog }: { linkDemo: string | null; temBlog: boolean
     <header className="sticky top-0 z-30 bg-white/80 dark:bg-neutro-950/80 backdrop-blur-xl border-b border-neutro-200/60 dark:border-neutro-800/80">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-[68px] flex items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-2.5 shrink-0">
-          <div className="w-9 h-9 rounded-xl bg-brand-500 flex items-center justify-center shadow-suave">
-            <span
-              className="text-brand-950 font-black text-[20px] leading-none"
-              style={{ letterSpacing: '-2px', marginRight: '-1px' }}
-            >
-              +
-            </span>
-          </div>
+          <SimboloDiop className="w-9 h-9 shrink-0 text-brand-600 dark:text-brand-500" />
           <p className="text-[19px] font-semibold tracking-[-0.03em]">Diop</p>
         </Link>
 
@@ -1058,14 +1052,7 @@ function ChamadaFinal({ linkDemo }: { linkDemo: string | null }) {
   return (
     <section className="max-w-6xl mx-auto px-4 sm:px-6 py-20 sm:py-28 text-center">
       <Revelar>
-        <div className="w-14 h-14 rounded-2xl bg-brand-500 flex items-center justify-center mx-auto shadow-alta">
-          <span
-            className="text-brand-950 font-black text-[30px] leading-none"
-            style={{ letterSpacing: '-3px', marginRight: '-2px' }}
-          >
-            +
-          </span>
-        </div>
+        <SimboloDiop className="w-14 h-14 shrink-0 text-brand-600 dark:text-brand-500" />
 
         <h2 className="titulo-vitrine mt-8">Comece hoje com a agenda de amanhã</h2>
         <p className="subtitulo-vitrine mt-4">
@@ -1102,14 +1089,7 @@ function Rodape({ linkDemo, temBlog }: { linkDemo: string | null; temBlog: boole
         <div className="grid sm:grid-cols-4 gap-8">
           <div className="sm:col-span-2">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-brand-500 flex items-center justify-center">
-                <span
-                  className="text-brand-950 font-black text-[18px] leading-none"
-                  style={{ letterSpacing: '-2px', marginRight: '-1px' }}
-                >
-                  +
-                </span>
-              </div>
+              <SimboloDiop className="w-8 h-8 shrink-0 text-brand-600 dark:text-brand-500" />
               <p className="text-[16px] font-semibold tracking-[-0.02em]">Diop</p>
             </div>
             <p className="text-[13px] text-neutro-400 leading-relaxed mt-4 max-w-[280px]">

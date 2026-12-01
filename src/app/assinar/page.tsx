@@ -12,6 +12,7 @@ import { fetcher, enviar } from '@/lib/fetcher'
 import { moeda } from '@/lib/formato'
 import { appUrl } from '@/lib/rotas'
 import { CHAVE_BOAS_VINDAS } from '@/components/BoasVindas'
+import { SimboloDiop } from '@/components/SimboloDiop'
 
 /**
  * Checkout da primeira mensalidade.
@@ -92,9 +93,7 @@ export default function Assinar() {
       <header className="bg-white dark:bg-neutro-900 border-b border-neutro-200 dark:border-neutro-800">
         <div className="max-w-xl mx-auto px-4 h-[60px] flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-brand-500 flex items-center justify-center">
-              <span className="text-brand-950 font-black text-[17px] leading-none" style={{ letterSpacing: '-1.5px', marginRight: '-1px' }}>+</span>
-            </div>
+            <SimboloDiop className="w-8 h-8 shrink-0 text-brand-600 dark:text-brand-500" />
             <span className="text-[15px] font-bold tracking-apertado">Diop</span>
           </div>
           <span className="flex items-center gap-1.5 text-[12px] text-neutro-500">
