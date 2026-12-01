@@ -81,7 +81,7 @@ Abre em http://localhost:3000
 
 | Papel | E-mail | Senha |
 |---|---|---|
-| Super admin (você) | diego@diop.com | diop123 |
+| Super admin (você) | diego@diop.com.br | diop123 |
 | Dono do consultório | optometrista@exemplo.com | diop123 |
 | Atendente | ana@exemplo.com | diop123 |
 | Vendedora | carla@exemplo.com | diop123 |
@@ -206,7 +206,7 @@ tela ou rota nova que receba `AAAA-MM-DD`, use esses helpers.
 |---|---|
 | `DATABASE_URL` | A string **pooled** do Neon — veja o aviso abaixo |
 | `NEXTAUTH_SECRET` | `openssl rand -base64 32` (um valor novo, nunca o do `.env.example`) |
-| `NEXTAUTH_URL` | A URL final do projeto, ex: `https://diop.vercel.app` |
+| `NEXTAUTH_URL` | A URL final do projeto, ex: `https://diop.com.br` |
 
 5. Faça o deploy
 

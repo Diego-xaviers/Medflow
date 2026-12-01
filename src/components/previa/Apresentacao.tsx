@@ -367,7 +367,7 @@ function SistemaAoVivo() {
         <span className="w-2.5 h-2.5 rounded-full bg-neutro-300 dark:bg-neutro-700" />
         <span className="w-2.5 h-2.5 rounded-full bg-neutro-300 dark:bg-neutro-700" />
         <p className="flex-1 text-center text-[11.5px] text-neutro-400 truncate">
-          diop.app · demonstração
+          diop.com.br · demonstração
         </p>
       </div>
 

@@ -16,7 +16,7 @@ async function main() {
   await prisma.usuario.create({
     data: {
       nome: 'Diego Xavier',
-      email: 'diego@diop.com',
+      email: 'diego@diop.com.br',
       senhaHash: senhaPadrao,
       papel: 'SUPER_ADMIN',
     },
@@ -179,7 +179,7 @@ async function main() {
   ═══════════════════════════════════════════════
    Diop populado com sucesso.
 
-   Super admin ........ diego@diop.com / diop123
+   Super admin ........ diego@diop.com.br / diop123
    Dono do consultório  optometrista@exemplo.com / diop123
    Link público ....... /agendar/${consultorio.slug}
   ═══════════════════════════════════════════════
