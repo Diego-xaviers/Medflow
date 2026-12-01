@@ -1,4 +1,4 @@
-# Medflow — Sistema de Gestão para Clínicas e Óticas
+# Diop — Sistema de Gestão para Clínicas e Óticas
 
 SaaS multi-tenant: cada consultório tem seus próprios dados, totalmente isolados dos demais.
 
@@ -34,7 +34,7 @@ npx vercel env pull .env
 
 **Alternativas** (se preferir não usar o Marketplace):
 - **Neon** direto em neon.tech — plano free
-- **Docker local**: `docker run --name medflow-db -e POSTGRES_PASSWORD=senha -p 5432:5432 -d postgres`
+- **Docker local**: `docker run --name diop-db -e POSTGRES_PASSWORD=senha -p 5432:5432 -d postgres`
 
 ### 3. Configurar as variáveis de ambiente
 
@@ -81,10 +81,10 @@ Abre em http://localhost:3000
 
 | Papel | E-mail | Senha |
 |---|---|---|
-| Super admin (você) | diego@medflow.com | medflow123 |
-| Dono do consultório | optometrista@exemplo.com | medflow123 |
-| Atendente | ana@exemplo.com | medflow123 |
-| Vendedora | carla@exemplo.com | medflow123 |
+| Super admin (você) | diego@diop.com | diop123 |
+| Dono do consultório | optometrista@exemplo.com | diop123 |
+| Atendente | ana@exemplo.com | diop123 |
+| Vendedora | carla@exemplo.com | diop123 |
 
 **Link público de agendamento do consultório demo:**
 http://localhost:3000/agendar/otica-exemplo-demo
@@ -206,7 +206,7 @@ tela ou rota nova que receba `AAAA-MM-DD`, use esses helpers.
 |---|---|
 | `DATABASE_URL` | A string **pooled** do Neon — veja o aviso abaixo |
 | `NEXTAUTH_SECRET` | `openssl rand -base64 32` (um valor novo, nunca o do `.env.example`) |
-| `NEXTAUTH_URL` | A URL final do projeto, ex: `https://medflow.vercel.app` |
+| `NEXTAUTH_URL` | A URL final do projeto, ex: `https://diop.vercel.app` |
 
 5. Faça o deploy
 

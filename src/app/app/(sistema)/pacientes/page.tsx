@@ -55,8 +55,8 @@ export default function PacientesPage() {
     if (id) setDetalheId(id)
     // Busca do topo escolhendo paciente com esta tela já aberta.
     const abrir = (e: Event) => setDetalheId((e as CustomEvent<string>).detail)
-    window.addEventListener('medflow:abrir-paciente', abrir)
-    return () => window.removeEventListener('medflow:abrir-paciente', abrir)
+    window.addEventListener('diop:abrir-paciente', abrir)
+    return () => window.removeEventListener('diop:abrir-paciente', abrir)
   }, [])
 
   const { data: pacientes, isLoading, mutate } = useSWR(

@@ -5,7 +5,7 @@ import { useSession } from 'next-auth/react'
 import { motion, AnimatePresence } from 'framer-motion'
 
 /** A chave que o login deixa marcada para esta tela consumir uma vez só. */
-export const CHAVE_BOAS_VINDAS = 'medflow:boas-vindas'
+export const CHAVE_BOAS_VINDAS = 'diop:boas-vindas'
 
 const DURACAO_MS = 2400
 
@@ -78,7 +78,7 @@ export default function BoasVindas() {
             transition={{ duration: 0.7, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
             className="text-[26px] font-semibold mt-6"
           >
-            Medflow
+            Diop
           </motion.p>
 
           <motion.p
@@ -87,7 +87,7 @@ export default function BoasVindas() {
             transition={{ duration: 0.5, delay: 0.65 }}
             className="text-[14px] text-neutro-500 mt-1.5"
           >
-            {primeiroNome ? `Seja bem-vindo, ${primeiroNome}` : 'Seja bem-vindo ao Medflow'}
+            {primeiroNome ? `Seja bem-vindo, ${primeiroNome}` : 'Seja bem-vindo ao Diop'}
           </motion.p>
 
           {/* Fio de progresso: dá noção de que há um fim, sem número nenhum. */}

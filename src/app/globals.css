@@ -162,7 +162,7 @@
   }
 
   /* Cartão escuro com o verde puxando no canto — usado no plano em destaque
-     e na coluna "com o Medflow". */
+     e na coluna "com o Diop". */
   .painel-escuro {
     @apply rounded-[20px] bg-gradient-to-br from-neutro-900 via-neutro-900
            to-brand-900 text-white;

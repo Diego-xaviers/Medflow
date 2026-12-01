@@ -12,11 +12,11 @@ import Apresentacao from '@/components/previa/Apresentacao'
  * Pública de propósito: fica fora do matcher do middleware.
  */
 export const metadata: Metadata = {
-  title: 'Medflow — o sistema da sua clínica, do agendamento à receita',
+  title: 'Diop — o sistema da sua clínica, do agendamento à receita',
   description:
     'Agenda, prontuário, receita, financeiro e relatórios num só lugar. Veja o sistema funcionando antes de assinar e escolha o plano que serve para a sua clínica.',
   openGraph: {
-    title: 'Medflow — gestão clínica sem planilha',
+    title: 'Diop — gestão clínica sem planilha',
     description:
       'Agenda, prontuário, receita, financeiro e relatórios num só lugar. Veja o sistema funcionando antes de assinar.',
     type: 'website',

@@ -4,7 +4,7 @@ import { ErroDeNegocio } from './api'
 /**
  * Integração com o Asaas — o gateway que recebe as mensalidades.
  *
- * O Medflow nunca toca em dado de cartão: o checkout acontece na página do
+ * O Diop nunca toca em dado de cartão: o checkout acontece na página do
  * Asaas (`invoiceUrl`), e aqui só circulam ids, valores e status. O que volta
  * para o banco é a fatura com o link de pagamento e, pelo webhook, a baixa.
  *
@@ -31,7 +31,7 @@ async function asaas<T = any>(caminho: string, metodo = 'GET', corpo?: unknown):
     method: metodo,
     headers: {
       'Content-Type': 'application/json',
-      'User-Agent': 'medflow',
+      'User-Agent': 'diop',
       access_token: chave,
     },
     body: corpo === undefined ? undefined : JSON.stringify(corpo),
@@ -48,7 +48,7 @@ async function asaas<T = any>(caminho: string, metodo = 'GET', corpo?: unknown):
   return json as T
 }
 
-/* ─────────────── Pagamento do Asaas → fatura do Medflow ─────────────── */
+/* ─────────────── Pagamento do Asaas → fatura do Diop ─────────────── */
 
 const PAGOS = ['RECEIVED', 'CONFIRMED', 'RECEIVED_IN_CASH', 'DUNNING_RECEIVED']
 const DESFEITOS = ['REFUNDED', 'REFUND_REQUESTED', 'CHARGEBACK_REQUESTED', 'CHARGEBACK_DISPUTE']
@@ -73,7 +73,7 @@ export function camposDaFatura(p: any, evento?: string) {
     pagoEm: status === 'PAGA' ? (pagoEm ? new Date(`${pagoEm}T12:00:00`) : new Date()) : null,
     linkPagamento: p.invoiceUrl ?? null,
     formaPagamento: p.billingType ?? null,
-    descricao: 'Mensalidade Medflow',
+    descricao: 'Mensalidade Diop',
   }
 }
 
@@ -188,7 +188,7 @@ export async function ativarAssinatura(consultorioId: string, forma: FormaCobran
       value: Number(c.valorMensalidade),
       nextDueDate: primeiroVencimento(new Date(), c.diaVencimento, Boolean(pago)),
       cycle: 'MONTHLY',
-      description: `Mensalidade Medflow — ${c.nome}`,
+      description: `Mensalidade Diop — ${c.nome}`,
       externalReference: consultorioId,
     })
     assinaturaId = assinatura.id as string

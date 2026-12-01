@@ -39,7 +39,7 @@ export default function Topbar({ aoAbrirMenu }: { aoAbrirMenu?: () => void } = {
         <div className="w-7 h-7 rounded-lg bg-brand-500 flex items-center justify-center shrink-0">
           <span className="text-brand-950 font-black text-[14px] leading-none" style={{ letterSpacing: '-1.5px', marginRight: '-1px' }}>+</span>
         </div>
-        <p className="text-[14px] font-semibold tracking-apertado">Medflow</p>
+        <p className="text-[14px] font-semibold tracking-apertado">Diop</p>
       </div>
 
       <BuscaGlobal />

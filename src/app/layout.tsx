@@ -12,13 +12,13 @@ const jakarta = Plus_Jakarta_Sans({
 })
 
 export const metadata: Metadata = {
-  title: 'Medflow — Gestão Clínica',
+  title: 'Diop — Gestão Clínica',
   description: 'Sistema de gestão para clínicas e óticas',
   manifest: '/manifest.webmanifest',
   // iPhone ignora SVG no ícone da tela inicial: sem o PNG, "Adicionar à Tela
   // de Início" mostra um print da página em vez do ícone.
   icons: { icon: '/icone.svg', apple: { url: '/icone-180.png', sizes: '180x180', type: 'image/png' } },
-  appleWebApp: { capable: true, title: 'Medflow', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: 'Diop', statusBarStyle: 'default' },
 }
 
 /**

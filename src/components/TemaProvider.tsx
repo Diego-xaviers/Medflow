@@ -15,7 +15,10 @@ export function TemaProvider({ children }: { children: React.ReactNode }) {
   // Só lê a preferência depois de montar: no servidor não existe
   // localStorage nem matchMedia, e ler antes causaria erro de hidratação.
   useEffect(() => {
-    const salvo = localStorage.getItem('medflow.tema') as Tema | null
+    // 'medflow.tema' é a chave do nome antigo: lida uma vez para ninguém
+    // perder o tema escolhido com a troca de nome.
+    const salvo = (localStorage.getItem('diop.tema') ?? localStorage.getItem('medflow.tema')) as Tema | null
+    localStorage.removeItem('medflow.tema')
     const inicial =
       salvo ?? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro')
     setTema(inicial)
@@ -23,7 +26,7 @@ export function TemaProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', tema === 'escuro')
-    localStorage.setItem('medflow.tema', tema)
+    localStorage.setItem('diop.tema', tema)
   }, [tema])
 
   /**

@@ -64,7 +64,7 @@ export async function GET(req: NextRequest) {
         beneficiario: parametros.pixBeneficiario!,
         cidade: parametros.pixCidade!,
         valor: Number(aPagar.valor),
-        identificador: `MEDFLOW${aPagar.competencia.replace('-', '')}`,
+        identificador: `DIOP${aPagar.competencia.replace('-', '')}`,
       })
 
       pix = {

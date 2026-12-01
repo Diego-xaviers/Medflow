@@ -73,11 +73,11 @@ function CartaoBento({ dep, delay }: { dep: Depoimento; delay: number }) {
 
 // ─── Componente principal ─────────────────────────────────────────────────────
 
-interface SignInMedflowProps {
+interface SignInDiopProps {
   depoimentos?: Depoimento[]
 }
 
-export function SignInMedflow({ depoimentos = [] }: SignInMedflowProps) {
+export function SignInDiop({ depoimentos = [] }: SignInDiopProps) {
   const router = useRouter()
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
@@ -137,7 +137,7 @@ export function SignInMedflow({ depoimentos = [] }: SignInMedflowProps) {
               >+</span>
             </div>
             <div>
-              <p className="text-[16px] font-bold leading-none" style={{ letterSpacing: '-0.025em' }}>Medflow</p>
+              <p className="text-[16px] font-bold leading-none" style={{ letterSpacing: '-0.025em' }}>Diop</p>
               <p className="text-[9px] font-semibold tracking-widest text-neutro-400 mt-0.5 uppercase">Gestão Clínica</p>
             </div>
           </div>
@@ -268,7 +268,7 @@ export function SignInMedflow({ depoimentos = [] }: SignInMedflowProps) {
           >
             <div className="inline-flex items-center gap-2 bg-brand-500/90 backdrop-blur-sm rounded-full px-3 py-1.5 mb-4">
               <span className="text-brand-950 font-black text-[12px]" style={{ letterSpacing: '-1px' }}>+</span>
-              <span className="text-brand-950 text-[12px] font-semibold">Medflow</span>
+              <span className="text-brand-950 text-[12px] font-semibold">Diop</span>
             </div>
             <h2
               className="text-white text-[58px] font-bold leading-[1.05]"

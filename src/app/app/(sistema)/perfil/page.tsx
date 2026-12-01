@@ -64,7 +64,7 @@ export default function PerfilPage() {
     <div className="p-4 sm:p-7 max-w-[900px]">
       <div className="mb-7">
         <h1 className="titulo-pagina">Perfil</h1>
-        <p className="subtitulo mt-1">Seus dados de acesso ao Medflow</p>
+        <p className="subtitulo mt-1">Seus dados de acesso ao Diop</p>
       </div>
 
       {isLoading ? (

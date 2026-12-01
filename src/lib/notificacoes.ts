@@ -51,7 +51,7 @@ export async function notificar(aviso: Aviso): Promise<void> {
       })),
     })
   } catch (erro) {
-    console.error('[medflow] falha ao gravar notificação:', erro)
+    console.error('[diop] falha ao gravar notificação:', erro)
   }
 }
 
@@ -76,7 +76,7 @@ export async function equipeDoConsultorio(
     })
     return usuarios.map((u) => u.id)
   } catch (erro) {
-    console.error('[medflow] falha ao listar destinatários:', erro)
+    console.error('[diop] falha ao listar destinatários:', erro)
     return []
   }
 }
@@ -90,7 +90,7 @@ export async function superAdmins(): Promise<string[]> {
     })
     return usuarios.map((u) => u.id)
   } catch (erro) {
-    console.error('[medflow] falha ao listar super admins:', erro)
+    console.error('[diop] falha ao listar super admins:', erro)
     return []
   }
 }

@@ -10,13 +10,13 @@ async function main() {
     return
   }
 
-  const senhaPadrao = await bcrypt.hash('medflow123', 12)
+  const senhaPadrao = await bcrypt.hash('diop123', 12)
 
   // 1. Super admin (você) — não pertence a consultório nenhum
   await prisma.usuario.create({
     data: {
       nome: 'Diego Xavier',
-      email: 'diego@medflow.com',
+      email: 'diego@diop.com',
       senhaHash: senhaPadrao,
       papel: 'SUPER_ADMIN',
     },
@@ -177,10 +177,10 @@ async function main() {
 
   console.log(`
   ═══════════════════════════════════════════════
-   Medflow populado com sucesso.
+   Diop populado com sucesso.
 
-   Super admin ........ diego@medflow.com / medflow123
-   Dono do consultório  optometrista@exemplo.com / medflow123
+   Super admin ........ diego@diop.com / diop123
+   Dono do consultório  optometrista@exemplo.com / diop123
    Link público ....... /agendar/${consultorio.slug}
   ═══════════════════════════════════════════════
   `)

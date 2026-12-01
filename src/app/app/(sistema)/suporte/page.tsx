@@ -149,8 +149,8 @@ function Conversa({
         <div className="flex-1 min-w-0">
           <h2 className="titulo-secao truncate">
             {chamado
-              ? chamado.escalado ? 'Atendimento humano' : 'Assistente do Medflow'
-              : 'Assistente do Medflow'}
+              ? chamado.escalado ? 'Atendimento humano' : 'Assistente do Diop'
+              : 'Assistente do Diop'}
           </h2>
           <p className="text-[11px] text-neutro-400 truncate">
             {encerrado

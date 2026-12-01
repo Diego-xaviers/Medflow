@@ -76,4 +76,4 @@ export function responder(perguntaBruta: string): Resposta {
 
 /** Primeira fala do agente ao abrir uma conversa. */
 export const SAUDACAO =
-  'Oi! Sou o assistente do Medflow. Descreva sua dúvida que eu procuro na base de ajuda. Se eu não souber, ou se você preferir falar com uma pessoa, é só pedir para abrir um chamado.'
+  'Oi! Sou o assistente do Diop. Descreva sua dúvida que eu procuro na base de ajuda. Se eu não souber, ou se você preferir falar com uma pessoa, é só pedir para abrir um chamado.'

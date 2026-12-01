@@ -61,7 +61,7 @@ export default function BuscaGlobal() {
   function ir(r: (typeof resultados)[number]) {
     router.push(appUrl(r.href))
     // Já estando em Pacientes, a página não remonta: avisa para abrir a ficha.
-    if (r.pacienteId) window.dispatchEvent(new CustomEvent('medflow:abrir-paciente', { detail: r.pacienteId }))
+    if (r.pacienteId) window.dispatchEvent(new CustomEvent('diop:abrir-paciente', { detail: r.pacienteId }))
     setTermo('')
     setAberto(false)
     campo.current?.blur()

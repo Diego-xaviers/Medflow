@@ -49,7 +49,7 @@ export async function rota<T>(fn: () => Promise<T>) {
     if (erro?.digest === 'DYNAMIC_SERVER_USAGE') throw erro
     // Erro inesperado: loga inteiro no servidor, devolve mensagem genérica
     // pro cliente (nunca vazar stack trace ou detalhe de banco).
-    console.error('[medflow] erro não tratado:', erro)
+    console.error('[diop] erro não tratado:', erro)
     return NextResponse.json({ erro: 'Erro interno. Tente novamente.' }, { status: 500 })
   }
 }

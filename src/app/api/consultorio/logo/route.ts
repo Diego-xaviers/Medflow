@@ -43,7 +43,7 @@ export async function PATCH(req: NextRequest) {
   })
 }
 
-/** Remove a logo — a receita volta a sair com o símbolo padrão do Medflow. */
+/** Remove a logo — a receita volta a sair com o símbolo padrão do Diop. */
 export async function DELETE() {
   return rota(async () => {
     const { consultorioId } = await exigirPapel('DONO')

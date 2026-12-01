@@ -95,7 +95,7 @@ export default function Assinar() {
             <div className="w-8 h-8 rounded-lg bg-brand-500 flex items-center justify-center">
               <span className="text-brand-950 font-black text-[17px] leading-none" style={{ letterSpacing: '-1.5px', marginRight: '-1px' }}>+</span>
             </div>
-            <span className="text-[15px] font-bold tracking-apertado">Medflow</span>
+            <span className="text-[15px] font-bold tracking-apertado">Diop</span>
           </div>
           <span className="flex items-center gap-1.5 text-[12px] text-neutro-500">
             <Lock size={13} /> Pagamento seguro
@@ -123,7 +123,7 @@ export default function Assinar() {
             </div>
             <h1 className="text-[22px] font-semibold mt-4">Pagamento confirmado!</h1>
             <p className="text-[14px] text-neutro-500 mt-1">Abrindo o seu sistema…</p>
-            <button onClick={() => router.replace(appUrl('/'))} className="btn-marca w-full mt-6">Entrar no Medflow</button>
+            <button onClick={() => router.replace(appUrl('/'))} className="btn-marca w-full mt-6">Entrar no Diop</button>
           </motion.div>
         ) : (
           <div className="space-y-4">
@@ -187,7 +187,7 @@ export default function Assinar() {
                   {forma === 'PIX' ? 'Gerar PIX' : 'Ir para o pagamento'}
                 </button>
                 <p className="flex items-center justify-center gap-1.5 text-[11.5px] text-neutro-400">
-                  <ShieldCheck size={13} /> Cartão digitado no ambiente seguro do Asaas, nunca no Medflow.
+                  <ShieldCheck size={13} /> Cartão digitado no ambiente seguro do Asaas, nunca no Diop.
                 </p>
               </form>
             ) : (

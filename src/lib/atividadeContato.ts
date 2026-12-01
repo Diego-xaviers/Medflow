@@ -24,7 +24,7 @@ export function situacaoContato(c: AtividadeContato) {
   const conversa = c.conversa
   if (conversa?.status === 'COM_EQUIPE') return { grupo: 'equipe', titulo: 'Com a equipe', descricao: conversa.motivo || 'A recepção assumiu o atendimento.' }
   if (conversa?.status === 'SEM_RESPOSTA') return { grupo: 'resultado', titulo: 'Encerrado sem resposta', descricao: 'A sequência de acompanhamento terminou sem retorno registrado.' }
-  if (conversa?.status === 'RESOLVIDA' || conversa?.status === 'ENCERRADA') return { grupo: 'resultado', titulo: 'Conversa encerrada', descricao: 'O atendimento foi encerrado no Medflow.' }
+  if (conversa?.status === 'RESOLVIDA' || conversa?.status === 'ENCERRADA') return { grupo: 'resultado', titulo: 'Conversa encerrada', descricao: 'O atendimento foi encerrado no Diop.' }
   if (conversa?.respostaEm) return { grupo: 'resposta', titulo: 'Respondeu', descricao: 'O paciente respondeu pelo WhatsApp da clínica.' }
   return { grupo: 'envio', titulo: conversa ? 'Aguardando resposta' : 'Envio manual registrado',
     descricao: conversa ? 'A conversa está aberta e ainda não há resposta registrada.' : 'A equipe abriu o WhatsApp para enviar a mensagem. O resultado pode ser registrado abaixo.' }

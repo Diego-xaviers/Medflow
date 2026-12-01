@@ -100,7 +100,7 @@ export default function Cadastro() {
                 style={{ letterSpacing: '-2px', marginRight: '-1px' }}
               >+</span>
             </div>
-            <p className="text-[15px] font-bold tracking-apertado">Medflow</p>
+            <p className="text-[15px] font-bold tracking-apertado">Diop</p>
           </Link>
           <Link href="/login" className="btn-suave text-[13px] px-3 py-2">
             Já tenho conta

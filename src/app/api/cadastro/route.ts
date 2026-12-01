@@ -31,7 +31,7 @@ import { WHATSAPP_CONTATO, temWhatsApp } from '@/lib/contato'
  * pessoa ficaria com login, dados e nada para fazer.
  *
  * O plano escolhido aqui é o que ela ENXERGA; o valor que ela paga é o preço
- * de tabela desse plano, e as duas coisas seguem separadas no Medflow — o
+ * de tabela desse plano, e as duas coisas seguem separadas no Diop — o
  * admin pode negociar outro valor depois sem mexer no plano.
  */
 export async function POST(req: NextRequest) {

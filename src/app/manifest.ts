@@ -14,8 +14,8 @@ import type { MetadataRoute } from 'next'
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Medflow — Gestão Clínica',
-    short_name: 'Medflow',
+    name: 'Diop — Gestão Clínica',
+    short_name: 'Diop',
     description: 'Agenda, prontuários e receitas da sua clínica',
     start_url: '/app/agenda',
     display: 'standalone',

@@ -144,7 +144,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
           await aoSairDoUltra(consultorio.id)
         }
       } catch (erro) {
-        console.error('[medflow] falha no ciclo do plano:', erro)
+        console.error('[diop] falha no ciclo do plano:', erro)
       }
     }
 

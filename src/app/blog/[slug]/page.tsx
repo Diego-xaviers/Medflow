@@ -23,9 +23,9 @@ export function generateStaticParams() {
 
 export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
   const post = buscarPost(params.slug)
-  if (!post) return { title: 'Post não encontrado — Medflow' }
+  if (!post) return { title: 'Post não encontrado — Diop' }
   return {
-    title: `${post.titulo} — Medflow`,
+    title: `${post.titulo} — Diop`,
     description: post.resumo,
     openGraph: { title: post.titulo, description: post.resumo, type: 'article' },
   }

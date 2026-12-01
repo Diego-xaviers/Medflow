@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
-  title: 'Termos de Uso — Medflow',
-  description: 'Termos e condições de uso da plataforma Medflow.',
+  title: 'Termos de Uso — Diop',
+  description: 'Termos e condições de uso da plataforma Diop.',
 }
 
 export default function TermosDeUso() {
@@ -17,14 +17,14 @@ export default function TermosDeUso() {
 
         <h1>Termos de Uso</h1>
         <p className="lead">
-          Ao usar o Medflow, o contratante concorda com estes termos. Leia com atenção antes de
+          Ao usar o Diop, o contratante concorda com estes termos. Leia com atenção antes de
           utilizar a plataforma.
         </p>
         <p className="text-neutro-500 text-sm">Última atualização: 20 de novembro de 2026.</p>
 
         <h2>1. Serviço</h2>
         <p>
-          O Medflow é uma plataforma SaaS de gestão clínica para clínicas e consultórios de
+          O Diop é uma plataforma SaaS de gestão clínica para clínicas e consultórios de
           optometria e oftalmologia, desenvolvida por <strong>DX Creative</strong>. O serviço
           inclui agendamento, prontuário eletrônico, emissão de receitas e gestão financeira.
         </p>
@@ -40,7 +40,7 @@ export default function TermosDeUso() {
             qualquer uso não autorizado.
           </li>
           <li>
-            O Medflow pode suspender acessos que apresentem comportamento abusivo ou violação
+            O Diop pode suspender acessos que apresentem comportamento abusivo ou violação
             destes termos, sem aviso prévio em casos de segurança.
           </li>
         </ul>
@@ -58,13 +58,13 @@ export default function TermosDeUso() {
             profissões de saúde e a LGPD.
           </li>
           <li>
-            Informar imediatamente o Medflow sobre qualquer incidente de segurança que tome
+            Informar imediatamente o Diop sobre qualquer incidente de segurança que tome
             conhecimento.
           </li>
         </ul>
 
         <h2>4. Uso adequado</h2>
-        <p>É vedado usar o Medflow para:</p>
+        <p>É vedado usar o Diop para:</p>
         <ul>
           <li>Qualquer atividade ilegal ou contrária à ética profissional.</li>
           <li>Inserção de dados falsos ou fraudulentos.</li>
@@ -81,7 +81,7 @@ export default function TermosDeUso() {
           </li>
           <li>
             A conexão com o WhatsApp não usa a API oficial. Por isso, o número da clínica pode
-            sofrer restrição ou bloqueio pela Meta, e o Medflow não se responsabiliza por isso.
+            sofrer restrição ou bloqueio pela Meta, e o Diop não se responsabiliza por isso.
           </li>
           <li>
             A clínica é responsável pela base de pacientes que usa nos envios e pelo
@@ -108,7 +108,7 @@ export default function TermosDeUso() {
 
         <h2>7. Disponibilidade</h2>
         <p>
-          O Medflow busca disponibilidade contínua, mas não garante a ausência de
+          O Diop busca disponibilidade contínua, mas não garante a ausência de
           interrupções. Manutenções programadas serão comunicadas com antecedência sempre que
           possível. Não nos responsabilizamos por danos decorrentes de indisponibilidade da
           plataforma, da infraestrutura de hospedagem ou da conexão do contratante.
@@ -116,7 +116,7 @@ export default function TermosDeUso() {
 
         <h2>8. Limitação de responsabilidade</h2>
         <p>
-          O Medflow é uma ferramenta de apoio à gestão. A responsabilidade clínica pelas
+          O Diop é uma ferramenta de apoio à gestão. A responsabilidade clínica pelas
           prescrições, diagnósticos e condutas é exclusiva dos profissionais de saúde
           habilitados que utilizam a plataforma. Não nos responsabilizamos por decisões
           clínicas tomadas com base nos dados registrados.
@@ -124,7 +124,7 @@ export default function TermosDeUso() {
 
         <h2>9. Propriedade intelectual</h2>
         <p>
-          O código, o design e as funcionalidades do Medflow são de propriedade da DX Creative.
+          O código, o design e as funcionalidades do Diop são de propriedade da DX Creative.
           Os dados inseridos pelo contratante permanecem de sua propriedade. A contratação
           concede apenas o direito de uso da plataforma, não de cópia ou distribuição.
         </p>

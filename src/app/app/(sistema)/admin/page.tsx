@@ -72,7 +72,7 @@ export default function AdminPage() {
       <div className="flex items-end justify-between mb-7">
         <div>
           <h1 className="titulo-pagina">Consultórios</h1>
-          <p className="subtitulo mt-1">Cada clínica no Medflow, com seus dados isolados</p>
+          <p className="subtitulo mt-1">Cada clínica no Diop, com seus dados isolados</p>
         </div>
         <button onClick={abrir} className="btn-primario">
           <Plus size={16} strokeWidth={2.2} /> Novo consultório
@@ -709,7 +709,7 @@ function AcessoCriado({ dados, aoFechar }: { dados: any; aoFechar: () => void })
   const url = typeof window !== 'undefined' ? `${window.location.origin}` : ''
 
   const recado = [
-    `Acesso ao Medflow — ${dados.nome}`,
+    `Acesso ao Diop — ${dados.nome}`,
     '',
     `Endereço: ${url}/login`,
     `E-mail: ${dados.email}`,

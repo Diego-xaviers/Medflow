@@ -75,7 +75,7 @@ export const RECURSOS: Record<PlanoNome, Recursos> = {
 /**
  * Quantos usuários ativos cabem. `null` = sem limite.
  *
- * É a alavanca principal do PRO, e é continuidade do modelo antigo: o Medflow
+ * É a alavanca principal do PRO, e é continuidade do modelo antigo: o Diop
  * sempre cobrou por acesso (R$100 cada). O plano só empacota isso melhor —
  * clínica com secretária não cabe no BASICO e sobe sozinha, sem venda.
  *

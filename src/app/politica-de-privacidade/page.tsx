@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 export const metadata: Metadata = {
-  title: 'Política de Privacidade — Medflow',
-  description: 'Como o Medflow coleta, usa e protege seus dados pessoais.',
+  title: 'Política de Privacidade — Diop',
+  description: 'Como o Diop coleta, usa e protege seus dados pessoais.',
 }
 
 export default function PoliticaDePrivacidade() {
@@ -17,16 +17,16 @@ export default function PoliticaDePrivacidade() {
 
         <h1>Política de Privacidade</h1>
         <p className="lead">
-          Esta política descreve como a plataforma Medflow trata dados pessoais em conformidade
+          Esta política descreve como a plataforma Diop trata dados pessoais em conformidade
           com a Lei Geral de Proteção de Dados Pessoais — LGPD (Lei nº 13.709/2018).
         </p>
         <p className="text-neutro-500 text-sm">Última atualização: 20 de novembro de 2026.</p>
 
         <h2>1. Quem somos</h2>
         <p>
-          O Medflow é uma plataforma SaaS de gestão clínica desenvolvida por{' '}
+          O Diop é uma plataforma SaaS de gestão clínica desenvolvida por{' '}
           <strong>DX Creative</strong> (contato: contatodxcreative@gmail.com). Na relação com
-          seus dados, o Medflow atua como <strong>operador de dados</strong>: processa
+          seus dados, o Diop atua como <strong>operador de dados</strong>: processa
           informações por conta e sob instrução das clínicas e consultórios (os{' '}
           <strong>controladores</strong>) que contratam a plataforma.
         </p>
@@ -92,7 +92,7 @@ export default function PoliticaDePrivacidade() {
 
         <h2>4. Cookies</h2>
         <p>
-          O Medflow utiliza exclusivamente cookies essenciais para o funcionamento da sessão de
+          O Diop utiliza exclusivamente cookies essenciais para o funcionamento da sessão de
           autenticação (JWT assinado pelo servidor). Não são utilizados cookies de rastreamento,
           analytics de terceiros ou publicidade. O cookie de sessão é excluído automaticamente
           ao sair do sistema.
@@ -120,7 +120,7 @@ export default function PoliticaDePrivacidade() {
           </li>
           <li>
             <strong>Provedor de conexão com o WhatsApp</strong> — transmite as mensagens entre o
-            Medflow e o WhatsApp da clínica.
+            Diop e o WhatsApp da clínica.
           </li>
         </ul>
 
@@ -164,7 +164,7 @@ export default function PoliticaDePrivacidade() {
         </ul>
         <p>
           Para exercer esses direitos, entre em contato com o consultório que detém seus dados
-          ou diretamente com o Medflow pelo e-mail:{' '}
+          ou diretamente com o Diop pelo e-mail:{' '}
           <a href="mailto:contatodxcreative@gmail.com">contatodxcreative@gmail.com</a>.
         </p>
 

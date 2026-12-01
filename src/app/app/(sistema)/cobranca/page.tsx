@@ -48,7 +48,7 @@ function Cobranca() {
     <div className="p-4 sm:p-7 max-w-[900px]">
       <div className="mb-6">
         <h1 className="titulo-pagina">Cobrança e pagamentos</h1>
-        <p className="subtitulo mt-1">Suas faturas do Medflow</p>
+        <p className="subtitulo mt-1">Suas faturas do Diop</p>
       </div>
 
       {isLoading ? (
@@ -139,7 +139,7 @@ function Cobranca() {
               {!atual.automatica && <div className="flex items-start gap-2.5 text-[11.5px] text-neutro-500 bg-neutro-50 dark:bg-neutro-950/40 border border-neutro-200/70 dark:border-neutro-800 rounded-lg px-4 py-3 mt-6">
                 <ShieldCheck size={15} className="shrink-0 mt-0.5 text-brand-600" strokeWidth={2} />
                 <span>
-                  <strong className="font-medium">Não pedimos cartão.</strong> O Medflow não
+                  <strong className="font-medium">Não pedimos cartão.</strong> O Diop não
                   guarda nenhum dado de pagamento e não processa cobrança: o PIX
                   sai do seu banco direto para o nosso. Depois de pagar, a baixa
                   é feita manualmente e o acesso volta na hora.
@@ -444,7 +444,7 @@ function PagamentoOnline({ online, aoMudar }: { online: any; aoMudar: () => void
 
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <p className="flex items-center gap-1.5 text-[11.5px] text-neutro-500">
-          <Lock size={12} strokeWidth={2} /> Cartão digitado no ambiente seguro do Asaas, nunca no Medflow.
+          <Lock size={12} strokeWidth={2} /> Cartão digitado no ambiente seguro do Asaas, nunca no Diop.
         </p>
         <div className="flex gap-2">
           {online.ativo && (

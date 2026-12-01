@@ -7,8 +7,8 @@ import Cadastro from '@/components/previa/Cadastro'
  * matcher do middleware junto com `/`, `/login` e `/agendar/*`.
  */
 export const metadata: Metadata = {
-  title: 'Criar conta — Medflow',
-  description: 'Crie a conta da sua clínica e comece a usar o Medflow hoje.',
+  title: 'Criar conta — Diop',
+  description: 'Crie a conta da sua clínica e comece a usar o Diop hoje.',
   // Nada aqui serve para busca, e a URL carrega o plano escolhido.
   robots: { index: false },
 }

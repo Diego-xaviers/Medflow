@@ -1,4 +1,4 @@
-// Schema do Medflow
+// Schema do Diop
 //
 // Regra de ouro do multi-tenant: TODA tabela de dados carrega consultorioId.
 // Nenhuma consulta pode rodar sem esse filtro — quem garante isso é o
@@ -65,7 +65,7 @@ model Consultorio {
   valorMensalidade  Decimal? @db.Decimal(10, 2)
   /// CPF ou CNPJ de quem paga — o Asaas exige para emitir cobrança e nota.
   documentoCobranca String?
-  /// Vínculo com o Asaas. O cartão nunca passa pelo Medflow: fica no Asaas,
+  /// Vínculo com o Asaas. O cartão nunca passa pelo Diop: fica no Asaas,
   /// e aqui só guardamos os ids para conversar com ele.
   asaasClienteId    String?  @unique
   asaasAssinaturaId String?  @unique
@@ -123,7 +123,7 @@ model Consultorio {
   @@map("consultorios")
 }
 
-/// Os três planos comerciais do Medflow.
+/// Os três planos comerciais do Diop.
 ///
 /// O enum governa FEATURES. Quem governa DINHEIRO continua sendo
 /// `valorMensalidade`, que o administrador digita e o Asaas cobra — e é isso
@@ -364,9 +364,9 @@ model Lancamento {
 
 /// Quem cobre a diferença até o valor de referência quando a venda fecha.
 enum QuemPagaDiferenca {
-  /// A clínica/ótica que usa o Medflow paga ao optometrista: despesa.
+  /// A clínica/ótica que usa o Diop paga ao optometrista: despesa.
   CLINICA_PAGA
-  /// A ótica parceira paga ao consultório que usa o Medflow: receita.
+  /// A ótica parceira paga ao consultório que usa o Diop: receita.
   PARCEIRO_PAGA
 }
 

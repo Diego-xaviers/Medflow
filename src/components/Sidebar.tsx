@@ -143,7 +143,7 @@ export default function Sidebar({ aoNavegar, variante = 'fixa' }: { aoNavegar?: 
           <span className="text-brand-950 font-black text-[18px] leading-none" style={{ letterSpacing: '-2px', marginRight: '-1px' }}>+</span>
         </div>
         <div>
-          <p className="text-[15px] font-bold leading-none" style={{ letterSpacing: '-0.025em' }}>Medflow</p>
+          <p className="text-[15px] font-bold leading-none" style={{ letterSpacing: '-0.025em' }}>Diop</p>
           <p className="text-[9px] font-semibold tracking-widest text-neutro-400 dark:text-neutro-600 mt-1 uppercase">
             Gestão Clínica
           </p>
@@ -164,7 +164,7 @@ export default function Sidebar({ aoNavegar, variante = 'fixa' }: { aoNavegar?: 
           </p>
           <p className="text-[13px] font-semibold truncate text-neutro-800 dark:text-neutro-200" style={{ letterSpacing: '-0.01em' }}>
             {papel === 'SUPER_ADMIN'
-              ? 'Administração Medflow'
+              ? 'Administração Diop'
               : papel === 'GESTOR'
               ? 'Gestão da rede'
               : sessao?.user?.consultorioNome ?? '—'}

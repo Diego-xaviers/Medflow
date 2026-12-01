@@ -52,7 +52,7 @@ const SistemaDemo = dynamic(() => import('@/components/demo/SistemaDemo'), {
 })
 
 /**
- * A página de apresentação do Medflow.
+ * A página de apresentação do Diop.
  *
  * Ela tem uma linguagem visual própria — título grande de peso médio, selo
  * em cápsula, painel cinza emoldurando print, esteira que anda sozinha — e
@@ -75,7 +75,7 @@ const SistemaDemo = dynamic(() => import('@/components/demo/SistemaDemo'), {
  */
 
 const MENSAGEM_DEMO =
-  'Olá! Vi o site do Medflow e quero ver uma demonstração do sistema para minha clínica.'
+  'Olá! Vi o site do Diop e quero ver uma demonstração do sistema para minha clínica.'
 
 export default function Apresentacao() {
   const [plano, setPlano] = useState<PlanoNome>('PRO')
@@ -200,7 +200,7 @@ function Topo({ linkDemo, temBlog }: { linkDemo: string | null; temBlog: boolean
               +
             </span>
           </div>
-          <p className="text-[19px] font-semibold tracking-[-0.03em]">Medflow</p>
+          <p className="text-[19px] font-semibold tracking-[-0.03em]">Diop</p>
         </Link>
 
         <nav className="hidden lg:flex items-center gap-7">
@@ -367,7 +367,7 @@ function SistemaAoVivo() {
         <span className="w-2.5 h-2.5 rounded-full bg-neutro-300 dark:bg-neutro-700" />
         <span className="w-2.5 h-2.5 rounded-full bg-neutro-300 dark:bg-neutro-700" />
         <p className="flex-1 text-center text-[11.5px] text-neutro-400 truncate">
-          medflow.app · demonstração
+          diop.app · demonstração
         </p>
       </div>
 
@@ -390,7 +390,7 @@ function EsteiraDeClinicas() {
   return (
     <section className="py-14 sm:py-20">
       <p className="text-[13px] text-neutro-400 text-center mb-8">
-        Clínicas que já usam o Medflow
+        Clínicas que já usam o Diop
       </p>
       <Esteira rapida>
         {CLINICAS_PARCEIRAS.map((c) => (
@@ -845,7 +845,7 @@ function Comparativo() {
       <div className="grid md:grid-cols-2 gap-5 mt-12">
         <Revelar>
           <div className="rounded-[20px] border border-neutro-200/80 dark:border-neutro-800 p-6 sm:p-7 h-full">
-            <p className="text-[15px] font-medium text-neutro-400">Sem o Medflow</p>
+            <p className="text-[15px] font-medium text-neutro-400">Sem o Diop</p>
             <ul className="space-y-3.5 mt-5">
               {SEM.map((item) => (
                 <li key={item} className="flex items-start gap-3">
@@ -859,7 +859,7 @@ function Comparativo() {
 
         <Revelar atraso={0.12}>
           <div className="painel-escuro p-6 sm:p-7 h-full">
-            <p className="text-[15px] font-medium">Com o Medflow</p>
+            <p className="text-[15px] font-medium">Com o Diop</p>
             <ul className="space-y-3.5 mt-5">
               {COM.map((item) => (
                 <li key={item} className="flex items-start gap-3">
@@ -1110,7 +1110,7 @@ function Rodape({ linkDemo, temBlog }: { linkDemo: string | null; temBlog: boole
                   +
                 </span>
               </div>
-              <p className="text-[16px] font-semibold tracking-[-0.02em]">Medflow</p>
+              <p className="text-[16px] font-semibold tracking-[-0.02em]">Diop</p>
             </div>
             <p className="text-[13px] text-neutro-400 leading-relaxed mt-4 max-w-[280px]">
               Gestão para clínicas de oftalmologia e optometria: agenda,
@@ -1174,7 +1174,7 @@ function Rodape({ linkDemo, temBlog }: { linkDemo: string | null; temBlog: boole
         </div>
 
         <p className="text-[12px] text-neutro-400 mt-10 pt-6 border-t border-neutro-200/60 dark:border-neutro-800">
-          © {new Date().getFullYear()} Medflow · Gestão clínica
+          © {new Date().getFullYear()} Diop · Gestão clínica
         </p>
       </div>
     </footer>

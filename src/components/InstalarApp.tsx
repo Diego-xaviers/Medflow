@@ -32,22 +32,22 @@ function jaInstalado() {
 
 const PASSOS: Record<Aparelho, { icone: React.ReactNode; texto: React.ReactNode }[]> = {
   iphone: [
-    { icone: <Apple size={16} />, texto: <>Abra o Medflow no <b>Safari</b>.</> },
+    { icone: <Apple size={16} />, texto: <>Abra o Diop no <b>Safari</b>.</> },
     { icone: <Share size={16} />, texto: <>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima), na barra de baixo.</> },
     { icone: <PlusSquare size={16} />, texto: <>Role a lista e toque em <b>Adicionar à Tela de Início</b>.</> },
-    { icone: <CheckCircle2 size={16} />, texto: <>Toque em <b>Adicionar</b>. O ícone do Medflow aparece junto dos seus apps.</> },
+    { icone: <CheckCircle2 size={16} />, texto: <>Toque em <b>Adicionar</b>. O ícone do Diop aparece junto dos seus apps.</> },
   ],
   android: [
-    { icone: <Smartphone size={16} />, texto: <>Abra o Medflow no <b>Chrome</b>.</> },
+    { icone: <Smartphone size={16} />, texto: <>Abra o Diop no <b>Chrome</b>.</> },
     { icone: <MoreVertical size={16} />, texto: <>Toque nos <b>três pontinhos</b> no canto de cima.</> },
     { icone: <Download size={16} />, texto: <>Toque em <b>Instalar app</b> (ou <b>Adicionar à tela inicial</b>).</> },
-    { icone: <CheckCircle2 size={16} />, texto: <>Confirme em <b>Instalar</b>. O Medflow fica na tela inicial como um app.</> },
+    { icone: <CheckCircle2 size={16} />, texto: <>Confirme em <b>Instalar</b>. O Diop fica na tela inicial como um app.</> },
   ],
   computador: [
-    { icone: <Monitor size={16} />, texto: <>Abra o Medflow no <b>Google Chrome</b> ou no <b>Microsoft Edge</b>.</> },
+    { icone: <Monitor size={16} />, texto: <>Abra o Diop no <b>Google Chrome</b> ou no <b>Microsoft Edge</b>.</> },
     { icone: <Download size={16} />, texto: <>Na barra de endereço, clique no ícone de <b>instalar</b> (um monitor com uma seta), à direita.</> },
     { icone: <MoreVertical size={16} />, texto: <>Não achou? Abra o menu <b>⋮</b> → <b>Transmitir, salvar e compartilhar</b> → <b>Instalar página como app</b>.</> },
-    { icone: <CheckCircle2 size={16} />, texto: <>Clique em <b>Instalar</b>. O Medflow abre em janela própria e ganha atalho na área de trabalho.</> },
+    { icone: <CheckCircle2 size={16} />, texto: <>Clique em <b>Instalar</b>. O Diop abre em janela própria e ganha atalho na área de trabalho.</> },
   ],
 }
 
@@ -60,7 +60,7 @@ const ABAS: { id: Aparelho; rotulo: string; icone: React.ReactNode }[] = [
 /**
  * Botão "Baixar app" do cabeçalho.
  *
- * O Medflow é um app instalável (PWA): não passa por loja, a pessoa instala
+ * O Diop é um app instalável (PWA): não passa por loja, a pessoa instala
  * pelo próprio navegador. Quem não sabe disso nunca acha o caminho sozinho,
  * por isso o botão explica passo a passo para o aparelho que ela está usando.
  * Onde o navegador permite (Chrome/Edge no Android e no computador), um
@@ -133,7 +133,7 @@ export default function InstalarApp() {
                     <span className="text-brand-950 font-black text-[24px] leading-none" style={{ letterSpacing: '-2px', marginRight: '-1px' }}>+</span>
                   </div>
                   <div>
-                    <h2 className="text-[16px] font-semibold">Baixe o app do Medflow</h2>
+                    <h2 className="text-[16px] font-semibold">Baixe o app do Diop</h2>
                     <p className="text-[12px] text-neutro-400 mt-0.5">Grátis, sem loja de aplicativos. Leva 30 segundos.</p>
                   </div>
                 </div>
@@ -144,7 +144,7 @@ export default function InstalarApp() {
                 <div className="px-5 py-8 text-center">
                   <CheckCircle2 size={40} className="mx-auto text-brand-600" />
                   <p className="text-[15px] font-semibold mt-3">App instalado!</p>
-                  <p className="text-[13px] text-neutro-500 mt-1">Procure o ícone do Medflow na tela inicial ou na área de trabalho.</p>
+                  <p className="text-[13px] text-neutro-500 mt-1">Procure o ícone do Diop na tela inicial ou na área de trabalho.</p>
                 </div>
               ) : (
                 <div className="px-5 pb-5">
