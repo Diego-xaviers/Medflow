@@ -26,7 +26,7 @@ export const metadata: Metadata = {
  * encolhe tudo — que é exatamente a aparência "pixelada e quebrada" de antes.
  */
 export const viewport: Viewport = {
-  themeColor: '#087770',
+  themeColor: '#092F2C',
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',

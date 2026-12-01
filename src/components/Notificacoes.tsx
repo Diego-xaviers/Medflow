@@ -77,7 +77,7 @@ export default function Notificacoes() {
         title={naoLidas > 0 ? `${naoLidas} aviso(s) não lido(s)` : 'Notificações'}>
         <Bell size={17} strokeWidth={1.9} />
         {naoLidas > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-brand-500 text-white text-[10px] font-semibold numerico flex items-center justify-center ring-2 ring-white dark:ring-neutro-900">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-brand-600 text-white text-[10px] font-semibold numerico flex items-center justify-center ring-2 ring-white dark:ring-neutro-900">
             {naoLidas > 9 ? '9+' : naoLidas}
           </span>
         )}

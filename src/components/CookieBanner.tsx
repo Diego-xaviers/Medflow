@@ -45,7 +45,7 @@ export default function CookieBanner() {
         </p>
         <button
           onClick={aceitar}
-          className="shrink-0 bg-brand-500 hover:bg-brand-600 text-white text-[13px] font-medium px-4 py-2 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-brand-400 focus:ring-offset-2 focus:ring-offset-neutro-900"
+          className="shrink-0 bg-brand-500 hover:bg-brand-400 text-brand-950 text-[13px] font-medium px-4 py-2 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-brand-400 focus:ring-offset-2 focus:ring-offset-neutro-900"
         >
           Entendido
         </button>

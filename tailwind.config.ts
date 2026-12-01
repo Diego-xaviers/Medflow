@@ -17,20 +17,21 @@ export default {
         extrabold: '800',
       },
       colors: {
-        // Diop — Verde Íris (#0AA89B) e Verde Profundo (#087770) do manual da marca.
-        // 600 é o verde profundo: é o tom de texto/ícone sobre branco (contraste AA).
+        // Diop — paleta Optical Emerald.
+        // 950 #092F2C (profundo) · 600 #007F73 (primária: texto/botão sobre branco, AA)
+        // 500 #40D9B4 (menta: acento e destaque no escuro) · 100 #E2F5EF (fundo suave)
         brand: {
-          50:  '#E8F7F5',
-          100: '#C3EAE6',
-          200: '#84D6CE',
-          300: '#42C2B6',
-          400: '#1FB4A7',
-          500: '#0AA89B',  // Verde Íris
-          600: '#087770',  // Verde Profundo
-          700: '#066660',
-          800: '#055A54',
-          900: '#033D3A',
-          950: '#022321',
+          50:  '#F1FAF7',
+          100: '#E2F5EF',
+          200: '#C4F2E5',
+          300: '#9BEBD6',
+          400: '#6FE3C6',
+          500: '#40D9B4',
+          600: '#007F73',
+          700: '#006A60',
+          800: '#0A544D',
+          900: '#0B3F3A',
+          950: '#092F2C',
         },
         // Cinzas neutros. 100 = Branco Analítico, 950 = Preto Óptico (manual Diop)
         neutro: {
