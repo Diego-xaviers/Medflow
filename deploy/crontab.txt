@@ -1,3 +1,0 @@
-# crontab -e (usuário do deploy). Substitua DOMINIO e CRON_SECRET.
-0 * * * * curl -fsS -H "Authorization: Bearer CRON_SECRET" https://DOMINIO/api/cron/whatsapp >/dev/null
-30 3 * * * /opt/diop/deploy/backup.sh >> /var/log/diop-backup.log 2>&1
