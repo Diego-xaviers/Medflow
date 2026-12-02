@@ -33,7 +33,7 @@ export default function Topbar({ aoAbrirMenu }: { aoAbrirMenu?: () => void } = {
     <header className="topbar h-[60px] sm:h-[65px] flex items-center justify-between px-3 sm:px-6 border-b border-neutro-200/70 dark:border-neutro-800 bg-white/80 dark:bg-neutro-900/60 backdrop-blur-xl sticky top-0 z-30">
       {/* No celular: botão da gaveta e a marca. A busca só entra a partir do
           tablet — num telefone ela tomaria a largura toda do cabeçalho. */}
-      <div className="flex items-center gap-2 md:hidden">
+      <div className="flex items-center gap-2 lg:hidden">
         <button onClick={aoAbrirMenu} aria-label="Abrir menu" className="btn-icone shrink-0">
           <Menu size={20} strokeWidth={2} />
         </button>
@@ -43,7 +43,7 @@ export default function Topbar({ aoAbrirMenu }: { aoAbrirMenu?: () => void } = {
 
       <BuscaGlobal />
 
-      <div className="flex items-center gap-0.5 sm:gap-1.5 md:ml-6">
+      <div className="flex items-center gap-0.5 sm:gap-1.5 lg:ml-6">
         <InstalarApp />
 
         {/* Tema */}

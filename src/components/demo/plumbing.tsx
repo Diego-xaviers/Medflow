@@ -134,7 +134,7 @@ export function AvisoSoLeitura({ visivel }: { visivel: boolean }) {
         visivel ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-3 pointer-events-none'
       }`}
     >
-      <p className="text-[12.5px] bg-neutro-900 text-white px-4 py-2.5 rounded-full shadow-alta whitespace-nowrap">
+      <p className="text-[12.5px] bg-neutro-900 text-white px-4 py-2.5 rounded-2xl sm:rounded-full shadow-alta sm:whitespace-nowrap w-max max-w-[calc(100vw-32px)] text-center">
         {MENSAGEM_SO_LEITURA}
       </p>
     </div>

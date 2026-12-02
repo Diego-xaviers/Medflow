@@ -46,7 +46,7 @@ import { SimboloDiop } from '@/components/SimboloDiop'
 const SistemaDemo = dynamic(() => import('@/components/demo/SistemaDemo'), {
   ssr: false,
   loading: () => (
-    <div className="h-[560px] sm:h-[680px] grid place-items-center">
+    <div className="h-[620px] sm:h-[680px] grid place-items-center">
       <p className="text-[13px] text-neutro-400">Abrindo a demonstração…</p>
     </div>
   ),
@@ -368,7 +368,7 @@ function SistemaAoVivo() {
       {visivel ? (
         <SistemaDemo />
       ) : (
-        <div className="h-[560px] sm:h-[680px] grid place-items-center">
+        <div className="h-[620px] sm:h-[680px] grid place-items-center">
           <p className="text-[13px] text-neutro-400">Carregando o sistema…</p>
         </div>
       )}

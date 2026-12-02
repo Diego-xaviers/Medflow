@@ -270,7 +270,7 @@ export default function ReceitasPage() {
             </p>
           )}
           {filtradas?.map((r: any) => (
-            <div key={r.id} className="cartao px-5 py-4 flex items-center gap-4 hover:border-brand-300 dark:hover:border-brand-700 transition-colors">
+            <div key={r.id} className="cartao px-4 sm:px-5 py-4 flex items-center gap-2 sm:gap-4 hover:border-brand-300 dark:hover:border-brand-700 transition-colors">
               <div className="w-9 h-9 rounded-lg bg-brand-50 dark:bg-brand-700/20 text-brand-600 flex items-center justify-center shrink-0">
                 <Receipt size={17} />
               </div>
@@ -280,8 +280,12 @@ export default function ReceitasPage() {
                   {tiposLente.find(([v]) => v === r.tipoLente)?.[1]}
                   {r.materialLente && ` · ${r.materialLente}`}
                 </p>
+                {/* No celular a coluna de datas não cabe ao lado dos botões: vem para cá. */}
+                <p className={`sm:hidden text-[11px] font-medium ${vencida(r.validadeAte) ? 'text-amber-600' : 'text-neutro-400'}`}>
+                  {data(r.dataEmissao)} · {vencida(r.validadeAte) ? 'Vencida' : `válida até ${data(r.validadeAte)}`}
+                </p>
               </div>
-              <div className="text-right shrink-0">
+              <div className="hidden sm:block text-right shrink-0">
                 <p className="text-xs text-neutro-400">Emitida {data(r.dataEmissao)}</p>
                 <p className={`text-[11px] font-medium ${vencida(r.validadeAte) ? 'text-amber-600' : 'text-neutro-400'}`}>
                   {vencida(r.validadeAte) ? 'Vencida' : `Válida até ${data(r.validadeAte)}`}
