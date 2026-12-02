@@ -435,7 +435,7 @@ function PagamentoOnline({ online, aoMudar }: { online: any; aoMudar: () => void
         <input className="campo" required inputMode="numeric" placeholder="000.000.000-00"
           value={documento} onChange={(e) => setDocumento(e.target.value)} />
         <p className="text-[11px] text-neutro-400 mt-1.5">
-          Exigido para emitir a cobrança e a nota fiscal.
+          Exigido para emitir a cobrança.
           {online.documentoFinal && ` Cadastrado hoje: final ${online.documentoFinal}.`}
         </p>
       </div>

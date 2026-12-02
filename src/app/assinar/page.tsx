@@ -178,7 +178,7 @@ export default function Assinar() {
                   <label className="rotulo">CPF ou CNPJ de quem paga</label>
                   <input className="campo" required inputMode="numeric" placeholder="000.000.000-00"
                     value={documento} onChange={(e) => setDocumento(e.target.value)} />
-                  <p className="text-[11px] text-neutro-400 mt-1.5">Necessário para emitir a cobrança e a nota fiscal.</p>
+                  <p className="text-[11px] text-neutro-400 mt-1.5">Necessário para emitir a cobrança.</p>
                 </div>
                 {erro && <p className="text-[12.5px] text-red-600">{erro}</p>}
                 <button type="submit" disabled={enviando} className="btn-marca w-full !py-3 !text-[15px]">
