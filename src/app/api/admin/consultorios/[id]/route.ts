@@ -7,7 +7,7 @@ import { rota, ErroDeNegocio } from '@/lib/api'
 import { atualizarValorAssinatura, cancelarAssinatura } from '@/lib/asaas'
 import { registrarAuditoria } from '@/lib/auditoria'
 import { situacaoDaConta } from '@/lib/cobranca'
-import { PRECO_TABELA, temIA, type PlanoNome } from '@/lib/planos'
+import { PRECO_TABELA, provedorDoPlano, temIA, type PlanoNome } from '@/lib/planos'
 import { aoSairDoUltra, aoVirarUltraPago, salvarInstancia, urlDoWebhook } from '@/lib/whatsappCiclo'
 
 type Params = { params: { id: string } }
@@ -26,7 +26,7 @@ const ajusteSchema = z.object({
   plano: z.enum(['PRO', 'PRO_IA', 'ULTRA']).optional(),
   /// Mensalidade da assinatura no Asaas; null tira o valor.
   cancelarAssinatura: z.literal(true).optional(),
-  whatsapp: z.object({ instanciaId: z.string().max(200), instanciaToken: z.string().max(200) }).optional(),
+  whatsapp: z.object({ instanciaId: z.string().max(200), instanciaToken: z.string().max(600), wabaId: z.string().max(40).optional() }).optional(),
   limiteDiarioEnvios: z.coerce.number().int().min(1).max(100).optional(),
 })
 
@@ -58,7 +58,8 @@ export async function GET(_req: NextRequest, { params }: Params) {
         status: c.whatsappStatus,
         numero: c.whatsappNumero,
         configurado: Boolean(whatsappInstanciaId && whatsappInstanciaToken),
-        urlWebhook: urlDoWebhook(whatsappSegredoWebhook),
+        urlWebhook: urlDoWebhook(whatsappSegredoWebhook, provedorDoPlano(c.plano as PlanoNome)),
+        provedor: c.whatsappProvedor,
         limiteDiarioEnvios: c.limiteDiarioEnvios,
         configuracaoDesde: c.whatsappConfiguracaoDesde,
       },
@@ -81,7 +82,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     if (!consultorio) throw new ErroDeNegocio('Consultório não encontrado')
 
     if (dados.whatsapp) {
-      const { urlWebhook } = await salvarInstancia(consultorio.id, dados.whatsapp.instanciaId, dados.whatsapp.instanciaToken)
+      const { urlWebhook } = await salvarInstancia(consultorio.id, dados.whatsapp.instanciaId, dados.whatsapp.instanciaToken, dados.whatsapp.wabaId)
       registrarAuditoria({ acao: 'WHATSAPP_CONFIGURADO', entidade: 'Consultorio', entidadeId: consultorio.id, detalhes: consultorio.nome, consultorioId: consultorio.id })
       return { ok: true, urlWebhook }
     }
@@ -138,8 +139,11 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     // Ciclo da instância só na mudança real de plano; falha aqui não desfaz a troca.
     if (dados.plano !== undefined && dados.plano !== consultorio.plano) {
       try {
-        // Pro + IA também usa o WhatsApp: a instância vale para os dois planos com IA.
-        if (temIA(dados.plano)) {
+        // Pro + IA (Meta) <-> Ultra (Z-API): as credenciais antigas não servem; fecha uma e pede a outra.
+        if (temIA(dados.plano) && temIA(consultorio.plano as PlanoNome) && provedorDoPlano(dados.plano) !== provedorDoPlano(consultorio.plano as PlanoNome)) {
+          await aoSairDoUltra(consultorio.id)
+          if (!(await situacaoDaConta(consultorio.id)).bloqueado) await aoVirarUltraPago(consultorio.id)
+        } else if (temIA(dados.plano)) {
           if (!(await situacaoDaConta(consultorio.id)).bloqueado) await aoVirarUltraPago(consultorio.id)
         } else if (temIA(consultorio.plano as PlanoNome)) {
           await aoSairDoUltra(consultorio.id)

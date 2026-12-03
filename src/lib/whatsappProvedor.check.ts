@@ -12,8 +12,12 @@ import {
   buscarQrCode,
   desconectar,
   enviarTexto,
+  assinaturaMetaValida,
+  ErroForaDaJanela,
   ErroProvedor,
   estaConectado,
+  lerEventosMeta,
+  ligarNumeroMeta,
   lerEvento,
   telefoneE164,
 } from './whatsappProvedor'
@@ -138,6 +142,58 @@ async function main() {
   falso(() => json({ value: true }))
   await desconectar(inst)
   assert.match(chamadas[chamadas.length - 1].url, /\/disconnect$/)
+
+  // --- Meta (API oficial). Corpo no formato do webhook "messages" da documentação da Meta.
+  const meta = { id: '1234567890', token: 'TKM', provedor: 'META' as const }
+  falso(() => json({ messaging_product: 'whatsapp', contacts: [{ wa_id: '5592999990000' }], messages: [{ id: 'wamid.X' }] }))
+  assert.deepEqual(await enviarTexto(meta, '(92) 99999-0000', 'oi'), { idProvedor: 'wamid.X' })
+  const ultima = chamadas[chamadas.length - 1]
+  assert.equal(ultima.url, 'https://graph.facebook.com/v23.0/1234567890/messages')
+  assert.equal((ultima.init.headers as Record<string, string>).Authorization, 'Bearer TKM')
+  assert.deepEqual(JSON.parse(String(ultima.init.body)), {
+    messaging_product: 'whatsapp', recipient_type: 'individual', to: '5592999990000', type: 'text', text: { body: 'oi', preview_url: false },
+  })
+  // fora da janela de 24 h vira erro próprio; outros erros, ErroProvedor genérico
+  console.error = () => {}
+  falso(() => json({ error: { message: 'Re-engagement message', code: 131047 } }, 400))
+  await assert.rejects(enviarTexto(meta, '92999990000', 'oi'), ErroForaDaJanela)
+  falso(() => json({ error: { message: 'Invalid OAuth', code: 190 } }, 401))
+  await assert.rejects(enviarTexto(meta, '92999990000', 'oi'), (e: unknown) => e instanceof ErroProvedor && !(e instanceof ErroForaDaJanela) && !/meta|oauth/i.test(e.message))
+  console.error = silencio
+
+  falso(() => json({ display_phone_number: '+55 92 99999-0000', id: '1234567890' }))
+  assert.deepEqual(await ligarNumeroMeta('1234567890', '999', 'TKM'), { numero: '5592999990000' })
+  assert.match(chamadas[chamadas.length - 1].url, /\/999\/subscribed_apps$/)
+
+  const webhook = {
+    object: 'whatsapp_business_account',
+    entry: [{ id: '999', changes: [{ field: 'messages', value: {
+      messaging_product: 'whatsapp',
+      metadata: { display_phone_number: '5592999990000', phone_number_id: '1234567890' },
+      contacts: [{ profile: { name: ' Ana Souza ' }, wa_id: '5592988887777' }],
+      messages: [
+        { from: '5592988887777', id: 'wamid.A', timestamp: '1700000000', type: 'text', text: { body: 'Quero marcar' } },
+        { from: '5592988887777', id: 'wamid.B', timestamp: '1700000001', type: 'audio', audio: { id: 'm1' } },
+      ],
+    } }] }],
+  }
+  assert.deepEqual(lerEventosMeta(webhook), [
+    { phoneNumberId: '1234567890', evento: { tipo: 'RECEBIDA', idProvedor: 'wamid.A', telefone: '5592988887777', texto: 'Quero marcar', deMim: false, nome: 'Ana Souza' } },
+    { phoneNumberId: '1234567890', evento: { tipo: 'RECEBIDA', idProvedor: 'wamid.B', telefone: '5592988887777', texto: null, deMim: false, nome: 'Ana Souza' } },
+  ])
+  // status de entrega e lixo: nada
+  assert.deepEqual(lerEventosMeta({ object: 'whatsapp_business_account', entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: '1' }, statuses: [{ id: 'x' }] } }] }] }), [])
+  assert.deepEqual(lerEventosMeta(null), [])
+  assert.deepEqual(lerEventosMeta({ object: 'page', entry: [] }), [])
+
+  // assinatura do webhook
+  const { createHmac } = await import('node:crypto')
+  const cru = JSON.stringify(webhook)
+  const assinatura = 'sha256=' + createHmac('sha256', 'segredo').update(cru).digest('hex')
+  assert.equal(assinaturaMetaValida(cru, assinatura, 'segredo'), true)
+  assert.equal(assinaturaMetaValida(cru + ' ', assinatura, 'segredo'), false)
+  assert.equal(assinaturaMetaValida(cru, assinatura, undefined), false)
+  assert.equal(assinaturaMetaValida(cru, null, 'segredo'), false)
 
   console.log('whatsappProvedor: todos os checks passaram')
 }

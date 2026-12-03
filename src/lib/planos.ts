@@ -131,6 +131,9 @@ export const LEADS_RECEPCAO_MES: Record<PlanoNome, number> = {
 /** Respostas da IA numa conversa de recepção; depois disso a equipe assume. */
 export const RESPOSTAS_IA_POR_LEAD = 30
 
+/** Pro + IA fala pela API oficial da Meta (responder é grátis); o Ultra, pela Z-API. */
+export const provedorDoPlano = (plano: PlanoNome): 'META' | 'ZAPI' => (plano === 'PRO_IA' ? 'META' : 'ZAPI')
+
 /** Follow-up de quem parou de responder: só no Ultra. O Pro + IA só responde. */
 export const temFollowupRecepcao = (plano: PlanoNome) => plano === 'ULTRA'
 

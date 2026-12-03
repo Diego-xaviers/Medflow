@@ -221,6 +221,21 @@ lembretes das consultas que ela marcou.
 node -e "fetch('http://localhost:3000/api/cron/recepcao',{headers:{authorization:'Bearer '+process.env.CRON_SECRET}}).then(r=>process.exit(r.ok?0:1))"
 ```
 
+### WhatsApp oficial (Meta) no Pro + IA
+
+O Pro + IA fala pela API oficial do WhatsApp; o Ultra continua na Z-API.
+Um app da Meta serve todas as clínicas. Variáveis no Dokploy:
+
+- `META_APP_SECRET`: chave secreta do app (Configurações do app → Básico).
+- `META_WEBHOOK_VERIFY_TOKEN`: qualquer texto longo aleatório, o mesmo colado na Meta.
+
+No app da Meta, WhatsApp → Configuração → Webhook: URL
+`https://diop.com.br/api/webhooks/meta`, o token acima, e assinar o campo
+`messages`. Cada clínica: o admin cola o ID do número, o ID da conta (WABA) e o
+token do usuário do sistema; o Diop confere com a Meta e já deixa conectado.
+Pela Meta só sai resposta dentro de 24 h da última mensagem do paciente:
+lembrete fora disso não é enviado.
+
 ### Backup do banco
 
 No Postgres do Dokploy, **Backups**: cadastre um destino S3 (em

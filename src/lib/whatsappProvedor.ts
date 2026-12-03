@@ -13,25 +13,44 @@
  * A clínica nunca vê o nome do provedor: a mensagem de `ErroProvedor` é
  * genérica e o detalhe vai só para o log do servidor.
  *
+ * Meta (API oficial, só no Pro + IA), base `https://graph.facebook.com/{VERSAO}/`:
+ *   POST {phoneNumberId}/messages        { messaging_product, to, type: 'text', text } -> { messages: [{ id }] }
+ *   GET  {phoneNumberId}?fields=display_phone_number -> confere token e número
+ *   POST {wabaId}/subscribed_apps         -> liga o webhook do app à conta da clínica
+ * Webhook único (/api/webhooks/meta), assinado com META_APP_SECRET; a clínica sai do phone_number_id.
+ *
  * Reservado (parceiro integrador, ainda não implementado):
  * `criarInstanciaParceiro` -> POST /instances/integrator/on-demand
  * `cancelarInstanciaParceiro` -> POST /instances/{id}/token/{token}/integrator/on-demand/cancel
  * (assinar: POST .../integrator/on-demand/subscription)
  */
 
+import { createHmac, timingSafeEqual } from 'crypto'
 import { telefoneE164 } from './whatsapp'
 
 export { telefoneE164 }
 
+export type Provedor = 'ZAPI' | 'META'
+
+/** Na Meta, `id` é o phone_number_id e `token` o token do usuário do sistema. */
 export interface Instancia {
   id: string
   token: string
+  provedor?: Provedor
 }
 
 export class ErroProvedor extends Error {
-  constructor() {
-    super('O WhatsApp não respondeu. Tente de novo em instantes.')
+  constructor(mensagem = 'O WhatsApp não respondeu. Tente de novo em instantes.') {
+    super(mensagem)
     this.name = 'ErroProvedor'
+  }
+}
+
+/** Meta: passou a janela de 24 h desde a última mensagem do paciente; texto livre não sai mais. */
+export class ErroForaDaJanela extends ErroProvedor {
+  constructor() {
+    super('Passaram 24 h desde a última mensagem do paciente. Pela linha oficial só dá para responder dentro desse prazo.')
+    this.name = 'ErroForaDaJanela'
   }
 }
 
@@ -77,6 +96,7 @@ async function lerJson(res: Response): Promise<unknown> {
 export async function enviarTexto(i: Instancia, telefone: string, texto: string): Promise<{ idProvedor: string }> {
   const phone = telefoneE164(telefone)
   if (!phone) falhou('telefone inválido')
+  if (i.provedor === 'META') return enviarTextoMeta(i, phone, texto)
 
   const corpo = objeto(await lerJson(await chamar(i, 'POST', 'send-text', { phone, message: texto })))
   const id = corpo?.messageId ?? corpo?.id
@@ -137,4 +157,93 @@ export function lerEvento(corpo: unknown): EventoWhatsapp {
     // Nome do perfil no WhatsApp: só para batizar o lead novo, a IA confirma o nome na conversa.
     nome: typeof c.senderName === 'string' && c.senderName.trim() ? c.senderName.trim().slice(0, 80) : null,
   }
+}
+
+// ---------------------------------------------------------------------------
+// Meta (API oficial do WhatsApp Cloud)
+// ---------------------------------------------------------------------------
+
+const GRAPH = 'https://graph.facebook.com/v23.0'
+/** Códigos da Meta para "fora da janela de 24 h". */
+const FORA_DA_JANELA = new Set([131047, 131026])
+
+async function graph(token: string, metodo: 'GET' | 'POST', caminho: string, corpo?: unknown): Promise<unknown> {
+  let res: Response
+  try {
+    res = await fetch(`${GRAPH}/${caminho}`, {
+      method: metodo,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      signal: AbortSignal.timeout(15_000),
+    })
+  } catch (e) {
+    falhou(`meta ${caminho.split('?')[0]}: ${e instanceof Error ? e.message : e}`)
+  }
+  const json = await lerJson(res)
+  if (!res.ok) {
+    const erro = objeto(objeto(json)?.error)
+    if (typeof erro?.code === 'number' && FORA_DA_JANELA.has(erro.code)) throw new ErroForaDaJanela()
+    falhou(`meta ${caminho.split('?')[0]}: HTTP ${res.status} ${JSON.stringify(erro ?? json).slice(0, 300)}`)
+  }
+  return json
+}
+
+async function enviarTextoMeta(i: Instancia, phone: string, texto: string): Promise<{ idProvedor: string }> {
+  const corpo = objeto(await graph(i.token, 'POST', `${encodeURIComponent(i.id)}/messages`, {
+    messaging_product: 'whatsapp', recipient_type: 'individual', to: phone, type: 'text', text: { body: texto, preview_url: false },
+  }))
+  const id = objeto(Array.isArray(corpo?.messages) ? corpo.messages[0] : null)?.id
+  if (typeof id !== 'string' || !id) falhou('meta messages: resposta sem id')
+  return { idProvedor: id }
+}
+
+/** Confere o token e o número; liga o webhook do app à conta (WABA) da clínica. */
+export async function ligarNumeroMeta(phoneNumberId: string, wabaId: string, token: string): Promise<{ numero: string | null }> {
+  const n = objeto(await graph(token, 'GET', `${encodeURIComponent(phoneNumberId)}?fields=display_phone_number`))
+  await graph(token, 'POST', `${encodeURIComponent(wabaId)}/subscribed_apps`)
+  const numero = typeof n?.display_phone_number === 'string' ? n.display_phone_number.replace(/\D/g, '') : ''
+  return { numero: numero || null }
+}
+
+/** X-Hub-Signature-256 = "sha256=" + HMAC do corpo cru com o segredo do app. */
+export function assinaturaMetaValida(corpoCru: string, cabecalho: string | null, segredo: string | undefined): boolean {
+  if (!segredo || !cabecalho?.startsWith('sha256=')) return false
+  const esperado = Buffer.from(createHmac('sha256', segredo).update(corpoCru, 'utf8').digest('hex'))
+  const recebido = Buffer.from(cabecalho.slice(7))
+  return esperado.length === recebido.length && timingSafeEqual(esperado, recebido)
+}
+
+/** Nunca lança. Um POST da Meta pode trazer várias mensagens de vários números; status de entrega é ignorado. */
+export function lerEventosMeta(corpo: unknown): { phoneNumberId: string; evento: EventoWhatsapp }[] {
+  const saida: { phoneNumberId: string; evento: EventoWhatsapp }[] = []
+  const c = objeto(corpo)
+  if (c?.object !== 'whatsapp_business_account' || !Array.isArray(c.entry)) return saida
+  for (const entrada of c.entry) {
+    const mudancas = objeto(entrada)?.changes
+    if (!Array.isArray(mudancas)) continue
+    for (const m of mudancas) {
+      const v = objeto(objeto(m)?.value)
+      const phoneNumberId = objeto(v?.metadata)?.phone_number_id
+      if (objeto(m)?.field !== 'messages' || typeof phoneNumberId !== 'string' || !Array.isArray(v?.messages)) continue
+      const contatos = Array.isArray(v?.contacts) ? v.contacts.map(objeto) : []
+      for (const bruto of v.messages) {
+        const msg = objeto(bruto)
+        if (typeof msg?.id !== 'string' || !msg.id || typeof msg.from !== 'string' || !msg.from) continue
+        const corpoTexto = msg.type === 'text' ? objeto(msg.text)?.body
+          : msg.type === 'button' ? objeto(msg.button)?.text
+          : msg.type === 'interactive' ? (objeto(objeto(msg.interactive)?.button_reply)?.title ?? objeto(objeto(msg.interactive)?.list_reply)?.title)
+          : null
+        const nome = objeto(contatos.find((ct) => ct?.wa_id === msg.from)?.profile)?.name
+        saida.push({ phoneNumberId, evento: {
+          tipo: 'RECEBIDA',
+          idProvedor: msg.id,
+          telefone: msg.from,
+          texto: typeof corpoTexto === 'string' && corpoTexto ? corpoTexto : null,
+          deMim: false,
+          nome: typeof nome === 'string' && nome.trim() ? nome.trim().slice(0, 80) : null,
+        } })
+      }
+    }
+  }
+  return saida
 }

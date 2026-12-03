@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { ZodError } from 'zod'
 import { ErroNaoAutorizado, ErroSemPermissao, ErroPagamentoPendente, ErroPlanoInsuficiente } from './tenant'
+import { ErroProvedor } from './whatsappProvedor'
 
 /** Erro de regra de negócio com mensagem legível e status HTTP (400 por padrão). */
 export class ErroDeNegocio extends Error {
@@ -41,6 +42,10 @@ export async function rota<T>(fn: () => Promise<T>) {
     }
     if (erro instanceof ErroDeNegocio) {
       return NextResponse.json({ erro: erro.message }, { status: erro.status })
+    }
+    // WhatsApp fora do ar ou fora da janela de 24 h da Meta: a mensagem já é para a clínica, sem detalhe do provedor.
+    if (erro instanceof ErroProvedor) {
+      return NextResponse.json({ erro: erro.message }, { status: 502 })
     }
     // Não é erro: é como o Next avisa a si mesmo, durante o build, que a rota
     // leu headers/cookies e portanto não pode ser pré-renderizada. Precisa

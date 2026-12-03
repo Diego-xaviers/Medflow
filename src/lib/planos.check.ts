@@ -19,6 +19,7 @@ import {
   temRecurso,
   LEADS_RECEPCAO_MES,
   temFollowupRecepcao,
+  provedorDoPlano,
   PRECO_TABELA,
   TETO_USUARIOS,
   type PlanoNome,
@@ -49,6 +50,7 @@ assert.ok(!temRecurso('PRO_IA', 'iaPosVenda') && temRecurso('PRO_IA', 'iaRecepca
 assert.ok(!temRecurso('PRO', 'iaRecepcao') && temRecurso('ULTRA', 'iaRecepcao'), 'recepção no Pro + IA e no Ultra')
 assert.ok(LEADS_RECEPCAO_MES.PRO_IA < LEADS_RECEPCAO_MES.ULTRA, 'Pro + IA nunca atende mais leads que o Ultra')
 assert.ok(!temFollowupRecepcao('PRO_IA') && temFollowupRecepcao('ULTRA'), 'follow-up de lead só no Ultra')
+assert.ok(provedorDoPlano('PRO_IA') === 'META' && provedorDoPlano('ULTRA') === 'ZAPI', 'Pro + IA na Meta, Ultra na Z-API')
 assert.ok(planoLibera('PRO_IA', '/financeiro'), 'Pro + IA tem tudo do Pro')
 
 // Subrota herda o gate da tela: sem isto, /financeiro/abc passaria.

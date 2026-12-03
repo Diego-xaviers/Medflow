@@ -23,7 +23,7 @@ import { equipeDoConsultorio, notificar } from './notificacoes'
 import { LEADS_RECEPCAO_MES, RESPOSTAS_IA_POR_LEAD, temFollowupRecepcao, temRecurso, type PlanoNome } from './planos'
 import { prisma } from './prisma'
 import { enviarNaConversa, gravarEEnviar, instanciaDo, passarParaEquipe } from './conversasServidor'
-import { telefoneE164, type EventoWhatsapp } from './whatsappProvedor'
+import { ErroForaDaJanela, telefoneE164, type EventoWhatsapp } from './whatsappProvedor'
 import { dentroDoHorario, doTelefone } from './whatsappRegras'
 
 export const ORIGEM_LEAD = 'Anúncio (WhatsApp)'
@@ -539,6 +539,8 @@ export async function rodadaRecepcao(consultorioId: string, agora = new Date()):
         await gravarEEnviar(consultorioId, conv.id, instancia, telefone, texto, 'IA')
         enviadas++
       } catch (erro) {
+        // Meta fora da janela de 24 h: esse lembrete não sai mais; fica marcado para não tentar de novo.
+        if (erro instanceof ErroForaDaJanela) continue
         await prisma.conversaIA.updateMany({ where: { id: conv.id, consultorioId, lembretesConsulta: devidos }, data: { lembretesConsulta: conv.lembretesConsulta } })
         throw erro
       }

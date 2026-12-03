@@ -3,7 +3,8 @@ import { prisma } from './prisma'
 import { ErroDeNegocio } from './api'
 import { notificar, equipeDoConsultorio, superAdmins } from './notificacoes'
 import { statusAposSalvar } from './whatsappRegras'
-import { temIA, type PlanoNome } from './planos'
+import { provedorDoPlano, temIA, type PlanoNome } from './planos'
+import { ligarNumeroMeta } from './whatsappProvedor'
 
 /** Ultra pagou: a instância precisa ser criada à mão. Idempotente: só avisa na primeira virada. */
 export async function aoVirarUltraPago(consultorioId: string): Promise<void> {
@@ -65,16 +66,18 @@ export async function aoSairDoUltra(consultorioId: string): Promise<void> {
   })
 }
 
-/** URL que o dono cola na instância; null se NEXTAUTH_URL não existe. */
-export function urlDoWebhook(segredo: string | null): string | null {
+/** URL que o dono cola na instância; null se NEXTAUTH_URL não existe. Na Meta é uma só, para o app inteiro. */
+export function urlDoWebhook(segredo: string | null, provedor: 'ZAPI' | 'META' = 'ZAPI'): string | null {
   const base = process.env.NEXTAUTH_URL?.trim().replace(/\/+$/, '')
+  if (provedor === 'META') return base ? `${base}/api/webhooks/meta` : null
   return base && segredo ? `${base}/api/webhooks/zapi/${segredo}` : null
 }
 
 export async function salvarInstancia(
   consultorioId: string,
   id: string,
-  token: string
+  token: string,
+  wabaId?: string
 ): Promise<{ urlWebhook: string | null }> {
   id = id.trim()
   token = token.trim()
@@ -87,6 +90,8 @@ export async function salvarInstancia(
   if (!atual) throw new ErroDeNegocio('Consultório não encontrado')
   if (!temIA(atual.plano as PlanoNome)) throw new ErroDeNegocio('Este consultório não está num plano com IA.')
 
+  if (provedorDoPlano(atual.plano as PlanoNome) === 'META') return salvarNumeroMeta(consultorioId, id, token, wabaId?.trim() ?? '')
+
   // Mantém o segredo: a URL já colada na instância continua valendo.
   const segredo = atual.whatsappSegredoWebhook ?? randomBytes(32).toString('hex')
   const novoStatus = statusAposSalvar(atual.whatsappStatus)
@@ -97,6 +102,7 @@ export async function salvarInstancia(
       whatsappInstanciaId: id,
       whatsappInstanciaToken: token,
       whatsappSegredoWebhook: segredo,
+      whatsappProvedor: 'ZAPI',
       whatsappStatus: novoStatus as any,
     },
   })
@@ -111,4 +117,35 @@ export async function salvarInstancia(
     })
   }
   return { urlWebhook: urlDoWebhook(segredo) }
+}
+
+/** Meta: sem QR. Confere as credenciais na hora e já deixa conectado. */
+async function salvarNumeroMeta(consultorioId: string, phoneNumberId: string, token: string, wabaId: string) {
+  if (!/^\d+$/.test(phoneNumberId) || !/^\d+$/.test(wabaId)) {
+    throw new ErroDeNegocio('Informe o ID do número e o ID da conta do WhatsApp Business (só números).')
+  }
+  let numero: string | null
+  try {
+    ;({ numero } = await ligarNumeroMeta(phoneNumberId, wabaId, token))
+  } catch {
+    throw new ErroDeNegocio('A Meta recusou esses dados. Confira o ID do número, o ID da conta e o token.')
+  }
+  const antes = await prisma.consultorio.findUniqueOrThrow({ where: { id: consultorioId }, select: { whatsappStatus: true } })
+  await prisma.consultorio.update({
+    where: { id: consultorioId },
+    data: {
+      whatsappProvedor: 'META', whatsappInstanciaId: phoneNumberId, whatsappInstanciaToken: token,
+      whatsappStatus: 'CONECTADO', whatsappNumero: numero, whatsappConfiguracaoDesde: null,
+    },
+  })
+  if (antes.whatsappStatus !== 'CONECTADO') {
+    await notificar({
+      usuarioIds: await equipeDoConsultorio(consultorioId),
+      consultorioId,
+      tipo: 'ASSISTENTE_IA',
+      titulo: 'O WhatsApp oficial da clínica está conectado. Configure e ligue a recepção.',
+      link: '/ia',
+    })
+  }
+  return { urlWebhook: urlDoWebhook(null, 'META') }
 }

@@ -55,10 +55,10 @@ function assinaturaDa(agente: ConfigAgente, clinica: string): string {
 export async function instanciaDo(consultorioId: string): Promise<Instancia | null> {
   const c = await prisma.consultorio.findFirst({
     where: { id: consultorioId, whatsappStatus: 'CONECTADO' },
-    select: { whatsappInstanciaId: true, whatsappInstanciaToken: true },
+    select: { whatsappInstanciaId: true, whatsappInstanciaToken: true, whatsappProvedor: true },
   })
   if (!c?.whatsappInstanciaId || !c.whatsappInstanciaToken) return null
-  return { id: c.whatsappInstanciaId, token: c.whatsappInstanciaToken }
+  return { id: c.whatsappInstanciaId, token: c.whatsappInstanciaToken, provedor: c.whatsappProvedor }
 }
 
 /**

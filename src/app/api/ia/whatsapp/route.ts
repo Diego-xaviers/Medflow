@@ -19,12 +19,13 @@ export async function GET() {
     const { consultorioId } = await exigirAssistente('/ia', true)
     const c = await prisma.consultorio.findUniqueOrThrow({
       where: { id: consultorioId },
-      select: { whatsappStatus: true, whatsappInstanciaId: true, whatsappInstanciaToken: true },
+      select: { whatsappStatus: true, whatsappInstanciaId: true, whatsappInstanciaToken: true, whatsappProvedor: true },
     })
 
     let qrCode: string | null = null
     let erroConexao = false
-    if (c.whatsappStatus === 'DESCONECTADO' && c.whatsappInstanciaId && c.whatsappInstanciaToken) {
+    // Meta não tem QR: o número oficial é ligado pelo suporte no admin.
+    if (c.whatsappProvedor === 'ZAPI' && c.whatsappStatus === 'DESCONECTADO' && c.whatsappInstanciaId && c.whatsappInstanciaToken) {
       const instancia = { id: c.whatsappInstanciaId, token: c.whatsappInstanciaToken }
       try {
         // Não depende só do webhook de conexão: pergunta antes de mostrar o QR.
@@ -72,6 +73,9 @@ export async function PATCH(req: NextRequest) {
 
     if (dados.acao === 'desconectar') {
       const instancia = await instanciaDo(consultorioId)
+      if (instancia?.provedor === 'META') {
+        throw new ErroDeNegocio('O WhatsApp oficial é desligado pelo suporte do Diop. Para parar a IA, desligue o agente de recepção.')
+      }
       if (instancia) {
         try {
           await desconectar(instancia)
