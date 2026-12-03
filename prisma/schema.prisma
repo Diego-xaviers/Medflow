@@ -790,9 +790,9 @@ enum StatusFatura {
 
 /// Mensalidade de um consultório.
 ///
-/// Duas origens: lançada à mão pelo administrador (PIX manual, baixa manual)
-/// ou gerada pela assinatura no Asaas (baixa automática pelo webhook). Em
-/// nenhum caso há dado de cartão aqui — o checkout é todo no Asaas.
+/// Gerada pela assinatura no Asaas, com baixa automática pelo webhook. Não há
+/// dado de cartão aqui — o checkout é todo no Asaas. (Faturas antigas sem
+/// `asaasPagamentoId` são do PIX manual, que foi removido.)
 model Fatura {
   id               String       @id @default(cuid())
   /// Mês de referência no formato AAAA-MM.

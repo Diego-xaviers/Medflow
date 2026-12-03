@@ -79,7 +79,7 @@ export default function AdminPage() {
         </button>
       </div>
 
-      <ParametrosPix />
+      <ParametrosCobranca />
 
       <FilaInstancias consultorios={consultorios ?? []} aoConfigurar={setGerenciando} />
 
@@ -371,14 +371,6 @@ function PainelDoConsultorio({ id, aoFechar, aoMudar }: {
     } catch (e: any) { setErro(e.message) } finally { setOcupado(false) }
   }
 
-  async function mudarFatura(faturaId: string, status: string) {
-    setOcupado(true); setErro(null)
-    try {
-      await enviar(`/api/admin/faturas/${faturaId}`, 'PATCH', { status })
-      await mutate(); aoMudar()
-    } catch (e: any) { setErro(e.message) } finally { setOcupado(false) }
-  }
-
   async function apagar() {
     setOcupado(true); setErro(null)
     try {
@@ -636,13 +628,6 @@ function PainelDoConsultorio({ id, aoFechar, aoMudar }: {
                           }`}>
                             {f.status}
                           </span>
-                          {f.status === 'ABERTA' && (
-                            <button onClick={() => mudarFatura(f.id, 'PAGA')} disabled={ocupado}
-                              title="Confirmar pagamento recebido"
-                              className="btn-icone !w-8 !h-8 shrink-0 hover:!text-brand-600">
-                              <Check size={15} strokeWidth={2.4} />
-                            </button>
-                          )}
                         </div>
                       ))}
                     </div>
@@ -760,45 +745,24 @@ function AcessoCriado({ dados, aoFechar }: { dados: any; aoFechar: () => void })
 }
 
 /**
- * Onde o dinheiro entra.
- *
- * A chave PIX fica no banco, e não numa variável de ambiente, para poder ser
- * trocada sem deploy. Não é segredo: chave PIX existe para ser divulgada —
- * é o que se imprime num QR de balcão.
- *
- * Repare no que NÃO está aqui: nenhum campo de cartão, nenhuma credencial de
- * adquirente, nenhum token de pagamento. O sistema não processa cobrança;
- * gera um código para o cliente pagar pelo banco dele e registra a baixa
- * quando você confirma.
+ * Carência do bloqueio por inadimplência. O recebimento é todo pelo Asaas;
+ * não há chave PIX nem baixa manual aqui.
  */
-function ParametrosPix() {
+function ParametrosCobranca() {
   const { data: p, mutate } = useSWR('/api/admin/parametros', fetcher)
   const [aberto, setAberto] = useState(false)
-  const [form, setForm] = useState({
-    pixChave: '', pixBeneficiario: '', pixCidade: '', diasCarencia: 5,
-  })
+  const [diasCarencia, setDiasCarencia] = useState(5)
   const [salvando, setSalvando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [pronto, setPronto] = useState(false)
 
-  useEffect(() => {
-    if (p) {
-      setForm({
-        pixChave: p.pixChave ?? '',
-        pixBeneficiario: p.pixBeneficiario ?? '',
-        pixCidade: p.pixCidade ?? '',
-        diasCarencia: p.diasCarencia ?? 5,
-      })
-    }
-  }, [p])
-
-  const configurado = Boolean(p?.pixChave && p?.pixBeneficiario && p?.pixCidade)
+  useEffect(() => { if (p) setDiasCarencia(p.diasCarencia ?? 5) }, [p])
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault()
     setSalvando(true); setErro(null); setPronto(false)
     try {
-      await enviar('/api/admin/parametros', 'PATCH', form)
+      await enviar('/api/admin/parametros', 'PATCH', { diasCarencia })
       await mutate()
       setPronto(true)
       setTimeout(() => setPronto(false), 2500)
@@ -809,19 +773,13 @@ function ParametrosPix() {
     <section className="cartao mb-5 overflow-hidden">
       <button onClick={() => setAberto((v) => !v)}
         className="w-full flex items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-neutro-50 dark:hover:bg-neutro-800/40">
-        <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
-          configurado
-            ? 'bg-brand-50 dark:bg-brand-900/30 text-brand-600'
-            : 'bg-amber-50 dark:bg-amber-950/40 text-amber-600'
-        }`}>
+        <div className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 bg-brand-50 dark:bg-brand-900/30 text-brand-600">
           <Wallet size={17} strokeWidth={2} />
         </div>
         <div className="flex-1 min-w-0">
-          <h2 className="titulo-secao">Recebimento por PIX</h2>
+          <h2 className="titulo-secao">Cobrança</h2>
           <p className="text-[11.5px] text-neutro-400 truncate">
-            {configurado
-              ? `${p.pixChave} · carência de ${p.diasCarencia} dias`
-              : 'Não configurado — os clientes não conseguem pagar'}
+            Automática pelo Asaas · carência de {p?.diasCarencia ?? 5} dias
           </p>
         </div>
         <Settings size={15} className="text-neutro-400 shrink-0" strokeWidth={2} />
@@ -829,33 +787,15 @@ function ParametrosPix() {
 
       {aberto && (
         <form onSubmit={salvar} className="px-5 pb-5 pt-1 border-t border-neutro-100 dark:border-neutro-800">
-          <div className="grid sm:grid-cols-2 gap-3 mt-4">
-            <div className="sm:col-span-2">
-              <label className="rotulo">Chave PIX</label>
-              <input className="campo" value={form.pixChave} placeholder="e-mail, CPF/CNPJ, telefone ou aleatória"
-                onChange={(e) => setForm({ ...form, pixChave: e.target.value })} />
-            </div>
-            <div>
-              <label className="rotulo">Nome do beneficiário</label>
-              <input className="campo" maxLength={25} value={form.pixBeneficiario}
-                placeholder="Como aparece no banco"
-                onChange={(e) => setForm({ ...form, pixBeneficiario: e.target.value })} />
-            </div>
-            <div>
-              <label className="rotulo">Cidade</label>
-              <input className="campo" maxLength={15} value={form.pixCidade} placeholder="Juara"
-                onChange={(e) => setForm({ ...form, pixCidade: e.target.value })} />
-            </div>
-            <div>
-              <label className="rotulo">Dias de carência após o vencimento</label>
-              <input type="number" min={0} max={60} className="campo" value={form.diasCarencia}
-                onChange={(e) => setForm({ ...form, diasCarencia: Number(e.target.value) })} />
-              <p className="text-[11px] text-neutro-400 mt-1.5">
-                Depois desse prazo, o consultório perde acesso às telas de
-                operação — mas continua entrando, com Cobrança, Perfil e
-                Suporte abertos.
-              </p>
-            </div>
+          <div className="mt-4 max-w-sm">
+            <label className="rotulo">Dias de carência após o vencimento</label>
+            <input type="number" min={0} max={60} className="campo" value={diasCarencia}
+              onChange={(e) => setDiasCarencia(Number(e.target.value))} />
+            <p className="text-[11px] text-neutro-400 mt-1.5">
+              Depois desse prazo, o consultório perde acesso às telas de
+              operação — mas continua entrando, com Cobrança, Perfil e
+              Suporte abertos.
+            </p>
           </div>
 
           {erro && <p className="text-[12px] text-red-600 mt-3">{erro}</p>}

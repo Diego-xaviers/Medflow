@@ -6,7 +6,7 @@ import useSWR from 'swr'
 import { useSession } from 'next-auth/react'
 import { motion } from 'framer-motion'
 import {
-  Wallet, Copy, Check, ShieldCheck, CircleAlert, CircleCheck, Clock,
+  Wallet, Copy, Check, CircleAlert, CircleCheck, Clock,
   QrCode, Receipt, Ban, CreditCard, ExternalLink, RefreshCw, Lock, Loader2, Sparkles,
 } from 'lucide-react'
 import { fetcher, enviar } from '@/lib/fetcher'
@@ -15,9 +15,8 @@ import { moeda, data as fmtData } from '@/lib/formato'
 /**
  * Cobrança e pagamentos do consultório.
  *
- * Com assinatura no Asaas, a fatura traz PIX e link de checkout próprios, e a
- * baixa chega sozinha pelo webhook. Sem assinatura, vale o PIX manual do
- * administrador. Em nenhum caso esta tela coleta dado de cartão: ele é
+ * Toda fatura vem do Asaas, com PIX e link de checkout próprios, e a baixa
+ * chega sozinha pelo webhook. Esta tela não coleta dado de cartão: ele é
  * digitado na página do Asaas.
  */
 function Cobranca() {
@@ -103,8 +102,8 @@ function Cobranca() {
                   ) : atual.linkPagamento ? null : (
                     <div className="rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 px-4 py-3 mt-5">
                       <p className="text-[12.5px] text-amber-800 dark:text-amber-300">
-                        A chave PIX ainda não foi configurada pelo administrador.
-                        Fale pelo Suporte para receber os dados de pagamento.
+                        O link de pagamento desta fatura ainda não chegou.
+                        Toque em atualizar daqui a pouco ou fale pelo Suporte.
                       </p>
                     </div>
                   )}
@@ -136,15 +135,6 @@ function Cobranca() {
                 </div>
               )}
 
-              {!atual.automatica && <div className="flex items-start gap-2.5 text-[11.5px] text-neutro-500 bg-neutro-50 dark:bg-neutro-950/40 border border-neutro-200/70 dark:border-neutro-800 rounded-lg px-4 py-3 mt-6">
-                <ShieldCheck size={15} className="shrink-0 mt-0.5 text-brand-600" strokeWidth={2} />
-                <span>
-                  <strong className="font-medium">Não pedimos cartão.</strong> O Diop não
-                  guarda nenhum dado de pagamento e não processa cobrança: o PIX
-                  sai do seu banco direto para o nosso. Depois de pagar, a baixa
-                  é feita manualmente e o acesso volta na hora.
-                </span>
-              </div>}
             </section>
           ) : (
             <div className="cartao py-16 flex flex-col items-center text-center px-6">
