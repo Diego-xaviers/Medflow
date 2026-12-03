@@ -11,7 +11,7 @@ import ModalAutorizar from './ModalAutorizar'
 import ModalConfigurarAgente from './ModalConfigurarAgente'
 import type { Pessoa } from './secoes/CamposAgente'
 
-type Dados = { agentes: ResumoAgente[]; equipe: Pessoa[]; fusoHorario: string }
+type Dados = { agentes: ResumoAgente[]; equipe: Pessoa[]; fusoHorario: string; followup: boolean }
 type PainelLiberado = Extract<Painel, { liberado: true }>
 
 export default function Agentes({ painel, aoMudar, aoConectar }: {
@@ -55,7 +55,7 @@ export default function Agentes({ painel, aoMudar, aoConectar }: {
         aoAlternar={() => alternar(a.config)} aoConfigurar={() => setEditando(a.config)} />)}
     </div>
     {conectado && zap}
-    {editando && data && <ModalConfigurarAgente inicial={editando} equipe={data.equipe} fuso={data.fusoHorario} aoSalvar={aplicar} aoFechar={() => setEditando(null)} />}
+    {editando && data && <ModalConfigurarAgente inicial={editando} equipe={data.equipe} fuso={data.fusoHorario} followup={data.followup} aoSalvar={aplicar} aoFechar={() => setEditando(null)} />}
     {autorizando && <ModalAutorizar texto={TEXTO_POS_VENDA} aoFechar={() => setAutorizando(false)} aoConfirmar={async () => {
       aoMudar(await enviar('/api/ia/whatsapp', 'PATCH', { acao: 'posVenda', ligar: true }))
       setAutorizando(false)

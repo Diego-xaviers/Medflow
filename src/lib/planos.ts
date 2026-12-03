@@ -131,6 +131,9 @@ export const LEADS_RECEPCAO_MES: Record<PlanoNome, number> = {
 /** Respostas da IA numa conversa de recepção; depois disso a equipe assume. */
 export const RESPOSTAS_IA_POR_LEAD = 30
 
+/** Follow-up de quem parou de responder: só no Ultra. O Pro + IA só responde. */
+export const temFollowupRecepcao = (plano: PlanoNome) => plano === 'ULTRA'
+
 /** Para a tela de Cobrança dizer o que o cliente tem e o que ganharia subindo. */
 export const INCLUI: Record<PlanoNome, string[]> = {
   BASICO: ['Agenda', 'Pacientes', 'Prontuários', 'Receitas', '1 usuário'],
@@ -147,7 +150,7 @@ export const INCLUI: Record<PlanoNome, string[]> = {
     'Tudo do Pro',
     'IA de recepção no WhatsApp (ativa em até 24 h)',
     'Atende o lead do anúncio, tira dúvidas e agenda sozinha',
-    'Follow-up e lembrete da consulta automáticos',
+    'Lembrete da consulta automático',
     `Até ${LEADS_RECEPCAO_MES.PRO_IA} leads novos por mês`,
   ],
   ULTRA: [

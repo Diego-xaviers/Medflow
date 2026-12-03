@@ -2,7 +2,7 @@ import { carregarAgentes, estatisticasAgente } from '@/lib/agentesServidor'
 import { completude } from '@/lib/agentesIA'
 import { rota } from '@/lib/api'
 import { dadosWhatsapp } from '@/lib/lotesServidor'
-import { temIA, temRecurso } from '@/lib/planos'
+import { temFollowupRecepcao, temIA, temRecurso } from '@/lib/planos'
 import { prisma } from '@/lib/prisma'
 import { exigirTela } from '@/lib/tenant'
 
@@ -24,6 +24,6 @@ export async function GET() {
       completude: completude(config),
       estatisticas: await estatisticasAgente(consultorioId, config.tipo, agora, fusoHorario),
     })))
-    return { liberado: true, agentes, whatsapp, equipe, fusoHorario }
+    return { liberado: true, agentes, whatsapp, equipe, fusoHorario, followup: temFollowupRecepcao(plano) }
   })
 }

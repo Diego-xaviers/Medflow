@@ -107,13 +107,13 @@ ${REGRAS}`
 
 const TEXTO_AUTOR = { IA: 'Assistente', PACIENTE: 'Paciente', EQUIPE: 'Equipe' } as const
 
-export async function chamar<T>(system: string, user: string, esquema: object): Promise<T> {
+export async function chamar<T>(system: string, user: string, esquema: object, modelo = 'claude-sonnet-5-5'): Promise<T> {
   if (!iaConfigurada()) throw new ErroDeNegocio('Assistente com IA ainda não configurado')
   const cliente = new Anthropic()
   // Sonnet com esforço baixo: resposta curta e classificada não precisa do Opus (custo ~metade).
   // `fallbacks: 'default'` refaz no modelo reserva se o Sonnet recusar a mensagem.
   const r = await cliente.beta.messages.parse({
-    model: 'claude-sonnet-5-5',
+    model: modelo,
     max_tokens: 1000,
     betas: ['server-side-fallback-2026-07-01'],
     fallbacks: 'default',

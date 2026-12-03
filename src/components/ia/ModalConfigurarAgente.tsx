@@ -25,8 +25,8 @@ const INVALIDO: Record<Secao, string> = {
   followup: 'Até 6 tentativas, cada uma de 10 min a 3 dias.', lembretes: 'Até 3 lembretes, cada um de 10 min a 2 dias antes.',
 }
 
-export default function ModalConfigurarAgente({ inicial, equipe, fuso, aoSalvar, aoFechar }: {
-  inicial: ConfigAgente; equipe: Pessoa[]; fuso: string; aoSalvar: (salvo: ConfigAgente) => void; aoFechar: () => void
+export default function ModalConfigurarAgente({ inicial, equipe, fuso, followup, aoSalvar, aoFechar }: {
+  inicial: ConfigAgente; equipe: Pessoa[]; fuso: string; followup: boolean; aoSalvar: (salvo: ConfigAgente) => void; aoFechar: () => void
 }) {
   const [config, setConfig] = useState(inicial)
   const [secao, setSecao] = useState<Secao>('identidade')
@@ -108,7 +108,7 @@ export default function ModalConfigurarAgente({ inicial, equipe, fuso, aoSalvar,
       </header>
       <div className="grid md:grid-cols-[148px_minmax(0,1fr)] lg:grid-cols-[148px_minmax(0,1fr)_minmax(260px,0.8fr)] gap-5 p-4 sm:p-6">
         <nav aria-label="Seções do agente" className="flex items-center md:items-stretch md:flex-col gap-2 md:gap-4 overflow-x-auto">
-          {(inicial.tipo === 'RECEPCAO' ? GRUPOS_RECEPCAO : GRUPOS).map(g => <div key={g.nome} className="flex md:block gap-2 shrink-0">
+          {(inicial.tipo === 'RECEPCAO' ? GRUPOS_RECEPCAO.map(g => ({ ...g, secoes: g.secoes.filter(s => followup || s !== 'followup') })) : GRUPOS).map(g => <div key={g.nome} className="flex md:block gap-2 shrink-0">
             <p className="hidden md:block rotulo-kpi mb-1.5">{g.nome}</p>
             {g.secoes.map(s => <button key={s} disabled={transicao} aria-pressed={s === secao} onClick={() => navegar(s)}
               className={`flex items-center gap-2 whitespace-nowrap md:w-full px-2.5 py-2 rounded-lg text-[13px] ${s === secao ? 'bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300 font-semibold' : ''}`}>
