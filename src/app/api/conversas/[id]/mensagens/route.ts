@@ -8,7 +8,7 @@ import { prisma } from '@/lib/prisma'
 
 export function POST(req: NextRequest, { params }: { params: { id: string } }) {
   return rota(async () => {
-    const { consultorioId, usuarioId } = await exigirAssistente('/conversas')
+    const { consultorioId, usuarioId } = await exigirAssistente('/conversas', true)
     const { texto } = z.object({ texto: z.string().trim().min(1).max(1000) }).parse(await req.json())
     const { count } = await prisma.conversaIA.updateMany({
       where: { id: params.id, consultorioId, status: { in: ['ABERTA', 'COM_EQUIPE'] },

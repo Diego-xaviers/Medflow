@@ -1,7 +1,7 @@
-import { HeartHandshake, RotateCw, Settings2 } from 'lucide-react'
+import { Headphones, HeartHandshake, RotateCw, Settings2 } from 'lucide-react'
 import type { ConfigAgente, Tom } from '@/lib/agentesIA'
 
-export const FUNCAO = { POS_VENDA: 'Pós-venda', RECUPERACAO: 'Recuperação' }
+export const FUNCAO = { POS_VENDA: 'Pós-venda', RECUPERACAO: 'Recuperação', RECEPCAO: 'Recepção' }
 export const TONS: Record<Tom, string> = { AMIGAVEL: 'Amigável', PROFISSIONAL: 'Profissional', DIRETO: 'Direto', ENTUSIASMADO: 'Entusiasmado' }
 
 export interface ResumoAgente {
@@ -20,7 +20,8 @@ export default function CartaoAgente({ agente, ativo, conectado, ocupado, aoAlte
 }) {
   const { config, estatisticas } = agente
   const posVenda = config.tipo === 'POS_VENDA'
-  const Icone = posVenda ? HeartHandshake : RotateCw
+  const recepcao = config.tipo === 'RECEPCAO'
+  const Icone = posVenda ? HeartHandshake : recepcao ? Headphones : RotateCw
   return (
     <article className="cartao !rounded-2xl p-5 space-y-4">
       <header className="flex items-center gap-3">
@@ -43,10 +44,11 @@ export default function CartaoAgente({ agente, ativo, conectado, ocupado, aoAlte
       </header>
       <p className="text-[13px] text-neutro-600 dark:text-neutro-400">{posVenda
         ? 'Acompanha a adaptação dos pacientes após a entrega dos óculos.'
+        : recepcao ? 'Atende o lead do anúncio no WhatsApp, qualifica e agenda sozinha.'
         : 'Retoma o contato com os pacientes dos lotes autorizados.'}</p>
       <dl className="grid grid-cols-3 gap-2 rounded-xl bg-neutro-50 dark:bg-neutro-950/60 p-3">
-        {Object.entries({ Conversas: estatisticas.conversas, Hoje: estatisticas.hoje,
-          'Resposta · 30d': estatisticas.resposta30d === null ? '—' : `${estatisticas.resposta30d}%` }).map(([nome, valor]) => (
+        {Object.entries({ [recepcao ? 'Leads' : 'Conversas']: estatisticas.conversas, Hoje: estatisticas.hoje,
+          [recepcao ? 'Agendou · 30d' : 'Resposta · 30d']: estatisticas.resposta30d === null ? '—' : `${estatisticas.resposta30d}%` }).map(([nome, valor]) => (
           <div key={nome} className="flex flex-col-reverse">
             <dt className="text-[11px] text-neutro-500">{nome}</dt>
             <dd className="text-xl font-semibold numerico">{valor}</dd>
@@ -56,8 +58,14 @@ export default function CartaoAgente({ agente, ativo, conectado, ocupado, aoAlte
       <dl className="grid grid-cols-[1fr_auto] gap-2 text-[13px]">
         <dt className="text-neutro-500">Tom</dt><dd>{TONS[config.tom]}</dd>
         <dt className="text-neutro-500">Gatilhos</dt><dd>{config.gatilhos.length} expressões</dd>
-        <dt className="text-neutro-500">Cadência</dt><dd>{config.cadenciaDias.length} {config.cadenciaDias.length === 1 ? 'lembrete' : 'lembretes'}</dd>
-        <dt className="text-neutro-500">Ao concluir</dt><dd>Recepção</dd>
+        {recepcao ? <>
+          <dt className="text-neutro-500">Perguntas</dt><dd>{config.recepcao.perguntas.length}</dd>
+          <dt className="text-neutro-500">Follow-up</dt><dd>{config.recepcao.followupMin.length} tentativas</dd>
+          <dt className="text-neutro-500">Ao concluir</dt><dd>Agenda</dd>
+        </> : <>
+          <dt className="text-neutro-500">Cadência</dt><dd>{config.cadenciaDias.length} {config.cadenciaDias.length === 1 ? 'lembrete' : 'lembretes'}</dd>
+          <dt className="text-neutro-500">Ao concluir</dt><dd>Recepção</dd>
+        </>}
       </dl>
       {!conectado && <p className="text-xs text-amber-700 dark:text-amber-400">Conecte o WhatsApp para ativar</p>}
       <button onClick={aoConfigurar} disabled={!aoConfigurar} className="btn-suave w-full"><Settings2 size={15} />Configurar</button>

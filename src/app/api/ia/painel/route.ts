@@ -13,7 +13,11 @@ import { liberarHoje, montarPainel, proporLotes } from '@/lib/lotesServidor'
 export async function GET() {
   return rota(async () => {
     const { consultorioId, plano } = await exigirTela('/ia')
-    if (!temRecurso(plano, 'iaPosVenda')) return { liberado: false as const }
+    // Pro + IA: só a recepção. Sem lotes nem análise, mas com WhatsApp e agentes.
+    if (!temRecurso(plano, 'iaPosVenda')) {
+      if (!temRecurso(plano, 'iaRecepcao')) return { liberado: false as const }
+      return { ...(await montarPainel(consultorioId)), somenteRecepcao: true }
+    }
 
     await proporLotes(consultorioId)
     await liberarHoje(consultorioId)

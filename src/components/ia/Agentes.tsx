@@ -47,7 +47,7 @@ export default function Agentes({ painel, aoMudar, aoConectar }: {
   const zap = <CartaoWhatsapp whatsapp={whatsapp} aoMudar={aoMudar} aoConectar={aoConectar} />
   return <div className="space-y-4">
     {!conectado && zap}
-    {data?.agentes && <FaixaFluxo ativos={data.agentes.filter(a => ativo(a.config)).length} />}
+    {data?.agentes && <FaixaFluxo ativos={data.agentes.filter(a => ativo(a.config)).length} total={data.agentes.length} />}
     {(error || erro) && <p role="alert" className="text-sm text-amber-700 dark:text-amber-400">{erro || error.message}</p>}
     {!data && !error && <div className="esqueleto h-40" />}
     <div className="grid gap-4 md:grid-cols-2">

@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { rota } from '@/lib/api'
 import { prisma } from '@/lib/prisma'
 import { exigirTela } from '@/lib/tenant'
-import { temRecurso } from '@/lib/planos'
+import { temIA } from '@/lib/planos'
 import { primeiroNome } from '@/lib/ia'
 import { GRUPOS, listaExemplo, mascararTelefone } from '@/lib/caixaConversas'
 
@@ -13,7 +13,7 @@ export function GET(req: NextRequest) {
     const { consultorioId, plano } = await exigirTela('/conversas')
     const aba = z.enum(['todas', 'ia', 'equipe', 'resolvidas']).parse(req.nextUrl.searchParams.get('aba') ?? 'todas')
     const q = z.string().trim().max(80).parse(req.nextUrl.searchParams.get('q') ?? '')
-    if (!temRecurso(plano, 'iaPosVenda')) return listaExemplo(aba, q)
+    if (!temIA(plano)) return listaExemplo(aba, q)
     const where: Prisma.ConversaIAWhereInput = { consultorioId }
     if (q) where.paciente = { consultorioId, OR: [
       { nome: { contains: q, mode: 'insensitive' } },

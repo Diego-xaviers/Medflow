@@ -685,7 +685,7 @@ function Planos({
         texto="Mensal, sem fidelidade. Troca de plano a qualquer momento, para cima ou para baixo."
       />
 
-      <div className="grid sm:grid-cols-2 gap-5 mt-12 max-w-3xl mx-auto">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-12 max-w-5xl mx-auto">
         {PLANOS_A_VENDA.map((p, i) => {
           const destaque = p === plano
           const teto = TETO_USUARIOS[p]
@@ -712,7 +712,9 @@ function Planos({
                       destaque ? 'text-white/60' : 'text-neutro-400'
                     }`}
                   >
-                    {teto === null
+                    {p === 'PRO_IA'
+                      ? 'Para quem anuncia e quer a agenda cheia'
+                      : teto === null
                       ? 'Para rede e clínica com equipe grande'
                       : teto === 1
                       ? 'Para quem atende sozinho'

@@ -20,7 +20,7 @@
 
 import { rotaBate } from './permissoes'
 
-export type PlanoNome = 'BASICO' | 'PRO' | 'ULTRA'
+export type PlanoNome = 'BASICO' | 'PRO' | 'PRO_IA' | 'ULTRA'
 
 /**
  * Do mais barato ao mais caro. É o que dá sentido a "plano mínimo".
@@ -29,13 +29,13 @@ export type PlanoNome = 'BASICO' | 'PRO' | 'ULTRA'
  * planos em ordem — e cada uma escrevendo a própria lista era como a ordem
  * saía errada num lugar só.
  */
-export const ORDEM_PLANOS: PlanoNome[] = ['BASICO', 'PRO', 'ULTRA']
+export const ORDEM_PLANOS: PlanoNome[] = ['BASICO', 'PRO', 'PRO_IA', 'ULTRA']
 
 /**
  * Os planos que se vendem: vitrine, cadastro, admin e "subir de plano".
  * BASICO saiu da venda em 26/11/2026 e só existe para ranking e cliente legado.
  */
-export const PLANOS_A_VENDA: PlanoNome[] = ['PRO', 'ULTRA']
+export const PLANOS_A_VENDA: PlanoNome[] = ['PRO', 'PRO_IA', 'ULTRA']
 
 /**
  * Telas que EXIGEM plano, e qual o mínimo.
@@ -62,14 +62,17 @@ export interface Recursos {
   agendamentoPublico: boolean
   /** Motor de retorno pós-venda com IA. */
   iaPosVenda: boolean
+  /** IA que atende lead novo no WhatsApp (anúncio), qualifica e agenda. */
+  iaRecepcao: boolean
   crm: boolean
   analiseCrescimento: boolean
 }
 
 export const RECURSOS: Record<PlanoNome, Recursos> = {
-  BASICO: { agendamentoPublico: false, iaPosVenda: false, crm: false, analiseCrescimento: false },
-  PRO:    { agendamentoPublico: true,  iaPosVenda: false, crm: false, analiseCrescimento: false },
-  ULTRA:  { agendamentoPublico: true,  iaPosVenda: true,  crm: true,  analiseCrescimento: true  },
+  BASICO: { agendamentoPublico: false, iaPosVenda: false, iaRecepcao: false, crm: false, analiseCrescimento: false },
+  PRO:    { agendamentoPublico: true,  iaPosVenda: false, iaRecepcao: false, crm: false, analiseCrescimento: false },
+  PRO_IA: { agendamentoPublico: true,  iaPosVenda: false, iaRecepcao: true,  crm: false, analiseCrescimento: false },
+  ULTRA:  { agendamentoPublico: true,  iaPosVenda: true,  iaRecepcao: true,  crm: true,  analiseCrescimento: true  },
 }
 
 /**
@@ -86,6 +89,7 @@ export const RECURSOS: Record<PlanoNome, Recursos> = {
 export const TETO_USUARIOS: Record<PlanoNome, number | null> = {
   BASICO: 1,
   PRO: 5,
+  PRO_IA: 5,
   ULTRA: null,
 }
 
@@ -101,14 +105,31 @@ export const TETO_USUARIOS: Record<PlanoNome, number | null> = {
 export const PRECO_TABELA: Record<PlanoNome, number> = {
   BASICO: 0, // legado, fora da venda
   PRO: 149,
+  PRO_IA: 327,
   ULTRA: 697,
 }
 
 export const ROTULO: Record<PlanoNome, string> = {
   BASICO: 'Básico',
   PRO: 'Pro',
+  PRO_IA: 'Pro + IA',
   ULTRA: 'Ultra',
 }
+
+/**
+ * Teto de leads NOVOS por mês que a IA de recepção atende. Passou do teto, o
+ * lead cai direto para a equipe em Conversas. É o freio de custo da IA: o
+ * Pro + IA nunca atende mais que o Ultra.
+ */
+export const LEADS_RECEPCAO_MES: Record<PlanoNome, number> = {
+  BASICO: 0,
+  PRO: 0,
+  PRO_IA: 100,
+  ULTRA: 500,
+}
+
+/** Respostas da IA numa conversa de recepção; depois disso a equipe assume. */
+export const RESPOSTAS_IA_POR_LEAD = 30
 
 /** Para a tela de Cobrança dizer o que o cliente tem e o que ganharia subindo. */
 export const INCLUI: Record<PlanoNome, string[]> = {
@@ -122,10 +143,18 @@ export const INCLUI: Record<PlanoNome, string[]> = {
     'Central de disparos',
     'Encaminhamentos',
   ],
+  PRO_IA: [
+    'Tudo do Pro',
+    'IA de recepção no WhatsApp (ativa em até 24 h)',
+    'Atende o lead do anúncio, tira dúvidas e agenda sozinha',
+    'Follow-up e lembrete da consulta automáticos',
+    `Até ${LEADS_RECEPCAO_MES.PRO_IA} leads novos por mês`,
+  ],
   ULTRA: [
     'Tudo do Pro',
     'Usuários ilimitados',
     'Assistente IA no WhatsApp (ativo em até 24 h)',
+    `IA de recepção: até ${LEADS_RECEPCAO_MES.ULTRA} leads novos por mês`,
     'CRM integrado',
     'Análise de crescimento',
   ],
@@ -163,6 +192,11 @@ export function planoNecessario(caminho: string): PlanoNome | null {
 export function temRecurso(plano: PlanoNome | undefined, recurso: keyof Recursos): boolean {
   if (!plano) return false
   return RECURSOS[plano][recurso]
+}
+
+/** Tem alguma IA no WhatsApp (pós-venda ou recepção)? Abre WhatsApp, Conversas e base. */
+export function temIA(plano: PlanoNome | undefined): boolean {
+  return temRecurso(plano, 'iaPosVenda') || temRecurso(plano, 'iaRecepcao')
 }
 
 /** Cabe mais um usuário ativo? */

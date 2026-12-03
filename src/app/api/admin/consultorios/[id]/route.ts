@@ -7,7 +7,7 @@ import { rota, ErroDeNegocio } from '@/lib/api'
 import { atualizarValorAssinatura, cancelarAssinatura } from '@/lib/asaas'
 import { registrarAuditoria } from '@/lib/auditoria'
 import { situacaoDaConta } from '@/lib/cobranca'
-import { PRECO_TABELA } from '@/lib/planos'
+import { PRECO_TABELA, temIA, type PlanoNome } from '@/lib/planos'
 import { aoSairDoUltra, aoVirarUltraPago, salvarInstancia, urlDoWebhook } from '@/lib/whatsappCiclo'
 
 type Params = { params: { id: string } }
@@ -23,7 +23,7 @@ const ajusteSchema = z.object({
     })
     .optional(),
   /// Plano contratado. Governa features; não mexe no valor cobrado.
-  plano: z.enum(['PRO', 'ULTRA']).optional(),
+  plano: z.enum(['PRO', 'PRO_IA', 'ULTRA']).optional(),
   /// Mensalidade da assinatura no Asaas; null tira o valor.
   cancelarAssinatura: z.literal(true).optional(),
   whatsapp: z.object({ instanciaId: z.string().max(200), instanciaToken: z.string().max(200) }).optional(),
@@ -138,9 +138,10 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     // Ciclo da instância só na mudança real de plano; falha aqui não desfaz a troca.
     if (dados.plano !== undefined && dados.plano !== consultorio.plano) {
       try {
-        if (dados.plano === 'ULTRA') {
+        // Pro + IA também usa o WhatsApp: a instância vale para os dois planos com IA.
+        if (temIA(dados.plano)) {
           if (!(await situacaoDaConta(consultorio.id)).bloqueado) await aoVirarUltraPago(consultorio.id)
-        } else if (consultorio.plano === 'ULTRA') {
+        } else if (temIA(consultorio.plano as PlanoNome)) {
           await aoSairDoUltra(consultorio.id)
         }
       } catch (erro) {

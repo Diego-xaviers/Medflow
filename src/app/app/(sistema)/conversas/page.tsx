@@ -7,6 +7,7 @@ import useSWR from 'swr'
 import { ArrowLeft, MessageSquare, RefreshCw, Search, Send } from 'lucide-react'
 import { ACOES, TRANSICOES, exemploConversa, type Aba, type Acao, type Detalhe, type Lista, type Mensagem } from '@/lib/caixaConversas'
 import { enviar, fetcher } from '@/lib/fetcher'
+import { FUNCAO } from '@/components/ia/CartaoAgente'
 import type { StatusConversa } from '@prisma/client'
 
 const ABAS = { todas: 'Todas', ia: 'IA', equipe: 'Equipe', resolvidas: 'Resolvidas' } as const
@@ -59,7 +60,7 @@ function Caixa() {
             <span className="shrink-0 rounded-full w-9 h-9 grid place-items-center bg-brand-100 text-brand-800">{c.primeiroNome[0]}</span>
             <span className="min-w-0 flex-1"><span className="flex justify-between items-baseline"><strong>{c.primeiroNome}</strong>
               <small>{c.ultimaMensagem && hora(c.ultimaMensagem.em)}</small></span>
-              <span className="block text-xs text-neutro-500">{c.telefoneMascarado} · {c.tipo === 'POS_VENDA' ? 'Pós-venda' : 'Recuperação'}</span>
+              <span className="block text-xs text-neutro-500">{c.telefoneMascarado} · {FUNCAO[c.tipo]}</span>
               <span className="block truncate text-sm">{c.ultimaMensagem ? autor(c.ultimaMensagem) + ' · ' + c.ultimaMensagem.texto : ESTADOS[c.status]}</span>
               {c.aguardandoEquipe && <span className="text-xs text-amber-700 dark:text-amber-400">● Equipe</span>}
             </span>
@@ -102,7 +103,7 @@ function Atendimento({ c, previa, atualizar }: { c: Detalhe; previa: boolean; at
   }
   const podeEscrever = !previa && c.conectado && c.aceitaContato && ['ABERTA', 'COM_EQUIPE'].includes(c.status)
   return <div className="flex flex-col h-full gap-4">
-    <header><h2 className="titulo-secao">{c.primeiroNome}</h2><p className="subtitulo">{c.telefone} · {c.tipo === 'POS_VENDA' ? 'Pós-venda' : 'Recuperação'} · {ESTADOS[c.status]}</p>
+    <header><h2 className="titulo-secao">{c.primeiroNome}</h2><p className="subtitulo">{c.telefone} · {FUNCAO[c.tipo]} · {ESTADOS[c.status]}</p>
       <div className="flex flex-wrap gap-2 mt-2">{ACOES.filter(a => TRANSICOES[a].de.includes(c.status)).map(a =>
         <button key={a} disabled={ocupado || previa || (a === 'devolver' && !c.aceitaContato)} className="btn-suave text-xs" onClick={() => executar(a)}>{ROTULOS[a]}</button>)}</div>
     </header>

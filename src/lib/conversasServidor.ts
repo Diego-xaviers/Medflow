@@ -12,7 +12,8 @@ import { bateGatilho, type BlocoHorario, type ConfigAgente } from './agentesIA'
 import { ErroDeNegocio } from './api'
 import { prisma } from './prisma'
 import { situacaoDaConta } from './cobranca'
-import { temRecurso, type PlanoNome } from './planos'
+import { temIA, temRecurso, type PlanoNome } from './planos'
+import { abrirConversaDeLead, atenderRecepcao } from './recepcao'
 import { primeiroNome } from './ia'
 import { escreverAberturaPosVenda, responderConversa, textoLembrete, type Turno } from './iaConversa'
 import { comTrava, enviadasHoje, escreverPendentes, liberarHoje, naoContatarMais } from './lotesServidor'
@@ -39,7 +40,7 @@ import {
   type ItemFila,
 } from './whatsappRegras'
 
-type TipoConversa = 'POS_VENDA' | 'RECUPERACAO'
+type TipoConversa = 'POS_VENDA' | 'RECUPERACAO' | 'RECEPCAO'
 
 const DIA_MS = 86_400_000
 
@@ -90,7 +91,7 @@ export async function enviarNaConversa(
   await gravarEEnviar(consultorioId, conversaId, instancia, telefone, texto, autor, autorUsuarioId)
 }
 
-async function gravarEEnviar(
+export async function gravarEEnviar(
   consultorioId: string, conversaId: string, instancia: Instancia, telefone: string,
   texto: string, autor: 'IA' | 'EQUIPE', autorUsuarioId?: string
 ) {
@@ -221,8 +222,8 @@ export async function rodadaDoConsultorio(
   if (!consultorio) return { enviadas, erros }
   const { nome: clinica, fusoHorario: fuso, iaPosVendaLigada, limiteDiarioEnvios } = consultorio
 
-  const [posVenda, recuperacao] = await carregarAgentes(consultorioId)
-  const agentes = { POS_VENDA: posVenda, RECUPERACAO: recuperacao }
+  const [posVenda, recuperacao, recepcao] = await carregarAgentes(consultorioId)
+  const agentes = { POS_VENDA: posVenda, RECUPERACAO: recuperacao, RECEPCAO: recepcao }
 
   // 2. Libera o dia dos lotes e escreve as mensagens que faltam.
   await passo('liberar lotes', () => liberarHoje(consultorioId, agora))
@@ -329,7 +330,8 @@ export async function rodadaDoConsultorio(
   const lembretes: Item[] = []
   await passo('lembretes', async () => {
     const abertas = await prisma.conversaIA.findMany({
-      where: { consultorioId, status: 'ABERTA' },
+      // A recepção tem follow-up próprio (`rodadaRecepcao`).
+      where: { consultorioId, status: 'ABERTA', tipo: { in: ['POS_VENDA', 'RECUPERACAO'] } },
       select: {
         id: true, tipo: true, status: true, aberturaEnviadaEm: true, lembreteEnviadoEm: true, lembretesEnviados: true, ultimaRespostaEm: true,
         contatoLote: { select: { lote: { select: { status: true, horarioAutorizado: true } } } },
@@ -384,7 +386,8 @@ export async function rodadaDoConsultorio(
     const aberturas = aguardando.map((c) => {
       const agente = agentes[c.tipo]
       const horario = c.tipo === 'RECUPERACAO' ? horarioDoLote(agente.horario, c.contatoLote?.lote.horarioAutorizado) : agente.horario
-      return { id: c.id, tipo: c.tipo, enviarEm: c.enviarEm ?? agora, agente, horario }
+      // A fila só seleciona pós-venda e recuperação (o `where` acima).
+      return { id: c.id, tipo: c.tipo as 'POS_VENDA' | 'RECUPERACAO', enviarEm: c.enviarEm ?? agora, agente, horario }
     })
     fila = [...aberturas, ...lembretes].filter((i) => dentroDoHorario(agora, fuso, i.horario))
   })
@@ -485,7 +488,7 @@ async function enviarUma(
     const nome = primeiroNome(c.paciente.nome)
     const assinatura = assinaturaDa(agente, clinica)
     const texto = lembrete
-      ? textoLembrete({ primeiroNome: nome, assinatura, tipo: c.tipo })
+      ? textoLembrete({ primeiroNome: nome, assinatura, tipo: c.tipo as 'POS_VENDA' | 'RECUPERACAO' })
       : c.tipo === 'POS_VENDA'
         ? await escreverAberturaPosVenda({ clinica, assinatura, primeiroNome: nome, nome: agente.nome, tom: agente.tom, conhecimento: await textoDaBase(consultorioId) })
         : c.contatoLote?.mensagem
@@ -616,7 +619,16 @@ export async function receberEvento(consultorioId: string, ev: EventoWhatsapp): 
   const doNumero = doTelefone(emAndamento, (c) => c.paciente.telefone, ev.telefone)
   const conversa = doNumero[0] // a mais recente guarda a mensagem
   if (!conversa) {
-    if (!ev.deMim && pediuParar(ev.texto)) await pararPeloNumero(consultorioId, ev.telefone)
+    if (!ev.deMim && pediuParar(ev.texto)) return pararPeloNumero(consultorioId, ev.telefone)
+    // Número sem conversa: pode ser lead de anúncio para a IA de recepção.
+    const lead = await abrirConversaDeLead(consultorioId, ev)
+    if (lead === 'REPETIR') return receberEvento(consultorioId, ev)
+    if (!lead || lead.estourou) return
+    try {
+      await depoisDeGravar(consultorioId, lead.conversa, [lead.conversa.id], ev, lead.gravada, new Date())
+    } catch (erro) {
+      console.error('[webhook-zapi] lead gravado, mas o resto falhou:', lead.conversa.id, erro)
+    }
     return
   }
   const agora = new Date()
@@ -694,7 +706,8 @@ async function depoisDeGravar(
     return
   }
 
-  await prisma.conversaIA.updateMany({ where: { id, consultorioId }, data: { ultimaRespostaEm: agora } })
+  // Na recepção, a resposta zera o follow-up: ele recomeça se a pessoa sumir de novo.
+  await prisma.conversaIA.updateMany({ where: { id, consultorioId }, data: { ultimaRespostaEm: agora, ...(conversa.tipo === 'RECEPCAO' && { lembretesEnviados: 0 }) } })
   const parar = async () => {
     await pararPeloNumero(consultorioId, ev.telefone, id)
     const { count } = await prisma.conversaIA.updateMany({
@@ -703,7 +716,7 @@ async function depoisDeGravar(
     // Uma confirmação fixa do pedido, apenas se era uma conversa individual com a IA.
     if (!count || conversa.status !== 'ABERTA' || doNumero.length !== 1 || !conversa.paciente.aceitaContato || !conversa.paciente.ativo) return
     const c = await prisma.consultorio.findUniqueOrThrow({ where: { id: consultorioId }, select: { plano: true } })
-    if (!temRecurso(c.plano as PlanoNome, 'iaPosVenda') || (await situacaoDaConta(consultorioId)).bloqueado) return
+    if (!temIA(c.plano as PlanoNome) || (await situacaoDaConta(consultorioId)).bloqueado) return
     const instancia = await instanciaDo(consultorioId)
     const telefone = telefoneE164(ev.telefone)
     if (instancia && telefone) await gravarEEnviar(consultorioId, id, instancia, telefone, 'Entendido. Você não receberá mais mensagens da clínica por aqui.', 'IA')
@@ -716,7 +729,8 @@ async function depoisDeGravar(
     where: { id: consultorioId },
     select: { nome: true, plano: true },
   })
-  if (!temRecurso(consultorio.plano as PlanoNome, 'iaPosVenda') || (await situacaoDaConta(consultorioId)).bloqueado) {
+  const recurso = conversa.tipo === 'RECEPCAO' ? 'iaRecepcao' : 'iaPosVenda'
+  if (!temRecurso(consultorio.plano as PlanoNome, recurso) || (await situacaoDaConta(consultorioId)).bloqueado) {
     await equipeAssumeCalada()
     return
   }
@@ -736,6 +750,10 @@ async function depoisDeGravar(
 
   const gatilho = bateGatilho(ev.texto, agente.gatilhos)
   if (gatilho) return passarParaEquipe(consultorioId, id, `Pediu atendimento: ${gatilho}`, 'normal')
+
+  if (conversa.tipo === 'RECEPCAO') {
+    return atenderRecepcao({ consultorioId, conversaId: id, pacienteId: conversa.pacienteId, gravada, agente, parar })
+  }
 
   const mensagens = await prisma.mensagemIA.findMany({
     where: { conversaId: id, consultorioId },

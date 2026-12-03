@@ -39,7 +39,7 @@ const desconectou = { momment: 1580163342, error: 'Device has been disconnected'
 
 // texto recebido
 assert.deepEqual(lerEvento(texto), {
-  tipo: 'RECEBIDA', idProvedor: base.messageId, telefone: '5544999999999', texto: 'teste', deMim: false,
+  tipo: 'RECEBIDA', idProvedor: base.messageId, telefone: '5544999999999', texto: 'teste', deMim: false, nome: null,
 })
 // mesma mensagem enviada por nós
 const eu = lerEvento({ ...texto, fromMe: true })
@@ -71,7 +71,7 @@ for (const lixo of [{}, null, undefined, 'texto', 42, []]) {
 }
 // text que não é objeto vira "sem texto", não erro
 assert.deepEqual(lerEvento({ ...base, text: 'x' }), {
-  tipo: 'RECEBIDA', idProvedor: base.messageId, telefone: base.phone, texto: null, deMim: false,
+  tipo: 'RECEBIDA', idProvedor: base.messageId, telefone: base.phone, texto: null, deMim: false, nome: null,
 })
 
 // telefone

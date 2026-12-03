@@ -11,7 +11,7 @@ type Params = { params: { id: string } }
 
 export function GET(_req: NextRequest, { params }: Params) {
   return rota(async () => {
-    const { consultorioId } = await exigirAssistente('/conversas')
+    const { consultorioId } = await exigirAssistente('/conversas', true)
     const c = await prisma.conversaIA.findFirst({
       where: { id: params.id, consultorioId },
       select: { id: true, tipo: true, status: true, motivoEquipe: true,
@@ -32,7 +32,7 @@ export function GET(_req: NextRequest, { params }: Params) {
 
 export function PATCH(req: NextRequest, { params }: Params) {
   return rota(async () => {
-    const { consultorioId, usuarioId } = await exigirAssistente('/conversas')
+    const { consultorioId, usuarioId } = await exigirAssistente('/conversas', true)
     const { acao } = z.object({ acao: z.enum(ACOES) }).parse(await req.json())
     const t = TRANSICOES[acao]
     const { count } = await prisma.conversaIA.updateMany({

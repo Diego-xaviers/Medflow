@@ -466,6 +466,7 @@ function PainelDoConsultorio({ id, aoFechar, aoMudar }: {
                       <select className="campo" value={c.plano ?? 'PRO'} disabled={ocupado}
                         onChange={(e) => trocarPlano(e.target.value)}>
                         <option value="PRO">Pro — R$ 149 de tabela · 5 usuários</option>
+                        <option value="PRO_IA">Pro + IA — R$ 327 de tabela · 5 usuários · IA de recepção</option>
                         <option value="ULTRA">Ultra — R$ 697 de tabela · usuários ilimitados</option>
                       </select>
                       <p className="text-[11px] text-neutro-500 mt-2">
@@ -474,7 +475,7 @@ function PainelDoConsultorio({ id, aoFechar, aoMudar }: {
                       </p>
                     </div>
 
-                    {c.plano === 'ULTRA' && c.whatsapp && (
+                    {(c.plano === 'ULTRA' || c.plano === 'PRO_IA') && c.whatsapp && (
                       <div className="mb-4 p-3 rounded-lg border border-brand-200 dark:border-brand-900 bg-brand-50/40 dark:bg-brand-900/10 space-y-3">
                         <div className="flex items-center justify-between">
                           <p className="text-[12.5px] font-medium">WhatsApp (Z-API)</p>
@@ -819,7 +820,7 @@ function ParametrosCobranca() {
 /** Ultra pago esperando instância: a clínica tem a promessa de 24 h. */
 function FilaInstancias({ consultorios, aoConfigurar }: { consultorios: any[]; aoConfigurar: (id: string) => void }) {
   const fila = consultorios
-    .filter((c) => c.plano === 'ULTRA' && (c.whatsappStatus === 'EM_CONFIGURACAO' || c.whatsappStatus === 'SEM_INSTANCIA'))
+    .filter((c) => (c.plano === 'ULTRA' || c.plano === 'PRO_IA') && (c.whatsappStatus === 'EM_CONFIGURACAO' || c.whatsappStatus === 'SEM_INSTANCIA'))
     .map((c) => ({ c, prazo: prazoDaConfiguracao(c.whatsappConfiguracaoDesde) }))
     .sort((a, b) => (a.prazo?.restanteMs ?? Infinity) - (b.prazo?.restanteMs ?? Infinity))
   if (fila.length === 0) return null

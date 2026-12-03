@@ -4,8 +4,9 @@ import type { ConfigAgente } from '@/lib/agentesIA'
 import type { Classificacao, Turno } from '@/lib/iaConversa'
 import { enviar } from '@/lib/fetcher'
 
-const CLASSIFICACOES: Record<Classificacao, string> = {
+const CLASSIFICACOES: Record<string, string> = {
   TUDO_BEM: 'Tudo bem', QUER_MARCAR: 'Quer agendar', NAO_QUER: 'Sem interesse', PARAR: 'Pediu para parar', QUEIXA: 'Queixa', OUTRO: 'Outro assunto',
+  RESPONDER: 'Conversa segue', AGENDAR: 'Agendaria este horário (no teste nada é marcado)', EQUIPE: 'Passaria para a equipe', SEM_INTERESSE: 'Sem interesse',
 }
 
 export default function TestarAgente({ config, valido }: { config: ConfigAgente; valido: boolean }) {

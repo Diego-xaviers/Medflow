@@ -131,6 +131,8 @@ model Consultorio {
 enum Plano {
   BASICO
   PRO
+  /// Pro + IA de recepção (leads de anúncio), com teto mensal de leads.
+  PRO_IA
   ULTRA
 }
 
@@ -972,6 +974,8 @@ enum StatusWhatsapp {
 enum TipoConversa {
   POS_VENDA
   RECUPERACAO
+  /// Lead novo que escreveu primeiro (anúncio): a IA qualifica e agenda.
+  RECEPCAO
 }
 
 enum StatusConversa {
@@ -1014,6 +1018,8 @@ model ConversaIA {
   /// Horário do ÚLTIMO lembrete; a contagem fica em lembretesEnviados.
   lembreteEnviadoEm DateTime?
   lembretesEnviados Int            @default(0)
+  /// Recepção: lembretes da consulta marcada pela IA já enviados.
+  lembretesConsulta Int            @default(0)
   ultimaRespostaEm  DateTime?
   criadoEm          DateTime       @default(now())
   atualizadoEm      DateTime       @updatedAt
@@ -1063,6 +1069,8 @@ model AgenteIA {
   seNaoResponderEquipe    Boolean      @default(false)
   notificarUsuarioId      String?
   ativo                   Boolean      @default(true)
+  /// Configuração só da recepção (perguntas, entrada, agenda, follow-up, lembretes).
+  extras                  Json?
   criadoEm                DateTime     @default(now())
   atualizadoEm            DateTime     @updatedAt
 

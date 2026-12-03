@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { registrarPagamento } from '@/lib/asaas'
 import { registrarAuditoria } from '@/lib/auditoria'
 import { aoVirarUltraPago } from '@/lib/whatsappCiclo'
+import { temIA, type PlanoNome } from '@/lib/planos'
 
 /**
  * Webhook do Asaas: é por aqui que a fatura vira PAGA sozinha.
@@ -60,7 +61,7 @@ export async function POST(req: NextRequest) {
     })
   }
 
-  if (fatura.status === 'PAGA' && consultorio.plano === 'ULTRA') {
+  if (fatura.status === 'PAGA' && temIA(consultorio.plano as PlanoNome)) {
     try {
       await aoVirarUltraPago(consultorio.id)
     } catch (erro) {

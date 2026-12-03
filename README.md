@@ -213,6 +213,14 @@ node -e "fetch('http://localhost:3000/api/cron/whatsapp',{headers:{authorization
 
 A rota recusa qualquer chamada sem o `CRON_SECRET`.
 
+A IA de recepção (planos Pro + IA e Ultra) tem um segundo Schedule, **a cada
+10 minutos** (`*/10 * * * *`): follow-up dos leads que pararam de responder e
+lembretes das consultas que ela marcou.
+
+```bash
+node -e "fetch('http://localhost:3000/api/cron/recepcao',{headers:{authorization:'Bearer '+process.env.CRON_SECRET}}).then(r=>process.exit(r.ok?0:1))"
+```
+
 ### Backup do banco
 
 No Postgres do Dokploy, **Backups**: cadastre um destino S3 (em

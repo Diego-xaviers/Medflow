@@ -7,6 +7,7 @@ import { dadosWhatsapp, montarPainel } from '@/lib/lotesServidor'
 import { instanciaDo } from '@/lib/conversasServidor'
 import { buscarQrCode, desconectar, estaConectado } from '@/lib/whatsappProvedor'
 import { TEXTO_POS_VENDA } from '@/lib/whatsappRegras'
+import { temRecurso } from '@/lib/planos'
 import { exigirAssistente } from '../acesso'
 
 /** Depois de a clínica pedir para desconectar, o GET não volta a marcar conectado por este tempo. */
@@ -15,7 +16,7 @@ const RESPEITO_DESCONEXAO_MS = 10 * 60_000
 /** Situação do WhatsApp. O QR só vem com a clínica desconectada; token e id da instância nunca saem. */
 export async function GET() {
   return rota(async () => {
-    const { consultorioId } = await exigirAssistente()
+    const { consultorioId } = await exigirAssistente('/ia', true)
     const c = await prisma.consultorio.findUniqueOrThrow({
       where: { id: consultorioId },
       select: { whatsappStatus: true, whatsappInstanciaId: true, whatsappInstanciaToken: true },
@@ -66,7 +67,7 @@ const corpo = z.discriminatedUnion('acao', [
 
 export async function PATCH(req: NextRequest) {
   return rota(async () => {
-    const { consultorioId, usuarioId } = await exigirAssistente()
+    const { consultorioId, usuarioId, plano } = await exigirAssistente('/ia', true)
     const dados = corpo.parse(await req.json())
 
     if (dados.acao === 'desconectar') {
@@ -82,6 +83,7 @@ export async function PATCH(req: NextRequest) {
       await prisma.consultorio.update({ where: { id: consultorioId }, data: { whatsappStatus: 'DESCONECTADO' } })
       registrarAuditoria({ acao: 'WHATSAPP_DESCONECTADO', entidade: 'Consultorio', entidadeId: consultorioId, usuarioId, consultorioId })
     } else {
+      if (!temRecurso(plano, 'iaPosVenda')) throw new ErroDeNegocio('O pós-venda com IA faz parte do plano Ultra.')
       const c = await prisma.consultorio.findUniqueOrThrow({ where: { id: consultorioId }, select: { whatsappStatus: true } })
       if (dados.ligar && c.whatsappStatus !== 'CONECTADO') {
         throw new ErroDeNegocio('Conecte o WhatsApp da clínica antes de ligar o pós-venda.')

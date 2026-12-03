@@ -4,7 +4,11 @@ import { SECOES } from '@/lib/agentesIA'
 import { carregarAgente, reservarTesteAgente, textoDaBase, tipoAgente } from '@/lib/agentesServidor'
 import { testarAgente } from '@/lib/iaConversa'
 import { prisma } from '@/lib/prisma'
-import { exigirAssistente } from '../../../acesso'
+import { temRecurso } from '@/lib/planos'
+import { testarRecepcao } from '@/lib/recepcao'
+import { ErroPlanoInsuficiente } from '@/lib/tenant'
+import { exigirAssistente, MENSAGEM_ULTRA } from '../../../acesso'
+import { bateGatilho } from '@/lib/agentesIA'
 
 const corpo = z.object({
   turnos: z.array(z.object({
@@ -16,8 +20,9 @@ const corpo = z.object({
 
 export async function POST(req: Request, { params }: { params: { tipo: string } }) {
   return rota(async () => {
-    const { consultorioId } = await exigirAssistente()
+    const { consultorioId, plano } = await exigirAssistente('/ia', true)
     const tipo = tipoAgente.parse(params.tipo)
+    if (!temRecurso(plano, tipo === 'RECEPCAO' ? 'iaRecepcao' : 'iaPosVenda')) throw new ErroPlanoInsuficiente(MENSAGEM_ULTRA)
     const { turnos, config } = corpo.parse(await req.json())
     await reservarTesteAgente(consultorioId)
     const [salva, conhecimento, clinica] = await Promise.all([
@@ -25,6 +30,13 @@ export async function POST(req: Request, { params }: { params: { tipo: string } 
       textoDaBase(consultorioId),
       prisma.consultorio.findUniqueOrThrow({ where: { id: consultorioId }, select: { nome: true } }),
     ])
+    if (tipo === 'RECEPCAO') {
+      const agente = { ...salva, ...config }
+      const gatilho = bateGatilho(turnos.at(-1)!.texto, agente.gatilhos)
+      if (gatilho) return { classificacao: 'EQUIPE', resposta: null, gatilho }
+      const r = await testarRecepcao(consultorioId, agente, turnos)
+      return { classificacao: r.acao, resposta: r.resposta, gatilho: null, horario: r.horario || null }
+    }
     return testarAgente({ clinica: clinica.nome, config: { ...salva, ...config }, conhecimento, turnos })
   })
 }

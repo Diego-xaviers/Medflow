@@ -10,11 +10,19 @@ const GRUPOS: { nome: string; secoes: Secao[] }[] = [
   { nome: 'Agente', secoes: ['identidade'] }, { nome: 'Conversa', secoes: ['gatilhos', 'desinteresse'] },
   { nome: 'Quando atua', secoes: ['horario', 'cadencia'] }, { nome: 'Após a conversa', secoes: ['seNaoResponder', 'notificacao'] },
 ]
+const GRUPOS_RECEPCAO: { nome: string; secoes: Secao[] }[] = [
+  { nome: 'Agente', secoes: ['identidade', 'perguntas'] }, { nome: 'Conversa', secoes: ['entrada', 'gatilhos', 'desinteresse'] },
+  { nome: 'Agenda', secoes: ['agendamento', 'lembretes'] }, { nome: 'Quando atua', secoes: ['horario', 'followup'] },
+  { nome: 'Após a conversa', secoes: ['seNaoResponder', 'notificacao'] },
+]
 
 const INVALIDO: Record<Secao, string> = {
   identidade: 'Use um nome de 2 a 30 caracteres.', horario: 'Selecione pelo menos um dia em cada bloco e um fim posterior ao início.',
   cadencia: 'Cada intervalo precisa ter de 1 a 15 dias.', gatilhos: 'Use até 20 expressões de 2 a 40 caracteres.',
   notificacao: 'Selecione um destinatário válido.', desinteresse: 'Escolha uma ação.', seNaoResponder: 'Escolha uma ação.',
+  perguntas: 'Use até 5 perguntas de 3 a 160 caracteres.', entrada: 'Use até 20 frases de 2 a 60 caracteres.',
+  agendamento: 'Antecedência até 48 h, de 1 a 60 dias à frente e de 1 a 50 marcações por dia.',
+  followup: 'Até 6 tentativas, cada uma de 10 min a 3 dias.', lembretes: 'Até 3 lembretes, cada um de 10 min a 2 dias antes.',
 }
 
 export default function ModalConfigurarAgente({ inicial, equipe, fuso, aoSalvar, aoFechar }: {
@@ -100,7 +108,7 @@ export default function ModalConfigurarAgente({ inicial, equipe, fuso, aoSalvar,
       </header>
       <div className="grid md:grid-cols-[148px_minmax(0,1fr)] lg:grid-cols-[148px_minmax(0,1fr)_minmax(260px,0.8fr)] gap-5 p-4 sm:p-6">
         <nav aria-label="Seções do agente" className="flex items-center md:items-stretch md:flex-col gap-2 md:gap-4 overflow-x-auto">
-          {GRUPOS.map(g => <div key={g.nome} className="flex md:block gap-2 shrink-0">
+          {(inicial.tipo === 'RECEPCAO' ? GRUPOS_RECEPCAO : GRUPOS).map(g => <div key={g.nome} className="flex md:block gap-2 shrink-0">
             <p className="hidden md:block rotulo-kpi mb-1.5">{g.nome}</p>
             {g.secoes.map(s => <button key={s} disabled={transicao} aria-pressed={s === secao} onClick={() => navegar(s)}
               className={`flex items-center gap-2 whitespace-nowrap md:w-full px-2.5 py-2 rounded-lg text-[13px] ${s === secao ? 'bg-brand-50 dark:bg-brand-950 text-brand-700 dark:text-brand-300 font-semibold' : ''}`}>

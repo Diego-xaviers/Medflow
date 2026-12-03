@@ -5,7 +5,7 @@ import { ErroDeNegocio } from './api'
 import { comTrava, inicioDoDiaNoFuso } from './consultorioIA'
 import { prisma } from './prisma'
 
-export const tipoAgente = z.enum(['POS_VENDA', 'RECUPERACAO'])
+export const tipoAgente = z.enum(['POS_VENDA', 'RECUPERACAO', 'RECEPCAO'])
 type Tipo = ConfigAgente['tipo']
 type Db = Prisma.TransactionClient
 
@@ -23,22 +23,35 @@ const secoes = { ...SECOES, ativo: z.object({ ativo: z.boolean() }) }
 
 export async function salvarSecao(consultorioId: string, tipo: Tipo, secao: string, dados: unknown, usuarioId: string) {
   if (!Object.prototype.hasOwnProperty.call(secoes, secao)) throw new ErroDeNegocio('Seção de configuração inválida.')
-  const campos = secoes[secao as keyof typeof secoes].parse(dados)
-  if ('ativo' in campos && tipo !== 'RECUPERACAO') throw new ErroDeNegocio('Use a autorização do pós-venda para ativar esse agente.')
+  const campos: Record<string, unknown> = secoes[secao as keyof typeof secoes].parse(dados)
+  if ('ativo' in campos && tipo === 'POS_VENDA') throw new ErroDeNegocio('Use a autorização do pós-venda para ativar esse agente.')
+  if ('recepcao' in campos && tipo !== 'RECEPCAO') throw new ErroDeNegocio('Seção de configuração inválida.')
 
   return comTrava(consultorioId, async (tx) => {
     if ('ativo' in campos && campos.ativo) {
       const conectado = await tx.consultorio.findFirst({ where: { id: consultorioId, whatsappStatus: 'CONECTADO' }, select: { id: true } })
-      if (!conectado) throw new ErroDeNegocio('Conecte o WhatsApp da clínica antes de ligar a recuperação.')
+      if (!conectado) throw new ErroDeNegocio('Conecte o WhatsApp da clínica antes de ligar o agente.')
     }
+    const { recepcao: novaRecepcao, ...colunas } = campos as { recepcao?: Partial<ConfigAgente['recepcao']> }
+    if (novaRecepcao?.profissionalId) {
+      const atende = await tx.usuario.findFirst({
+        where: { consultorioId, id: novaRecepcao.profissionalId, ativo: true, atendePacientes: true }, select: { id: true },
+      })
+      if (!atende) throw new ErroDeNegocio('Escolha um profissional ativo que atende pacientes.')
+    }
+    // A recepção guarda o que é só dela em `extras`: mescla com o que já estava salvo.
+    const extras = novaRecepcao
+      ? { ...(await carregarAgente(consultorioId, tipo, tx)).recepcao, ...novaRecepcao }
+      : undefined
     if ('notificarUsuarioId' in campos && campos.notificarUsuarioId) {
       const ativo = await tx.usuario.findFirst({ where: { consultorioId, id: campos.notificarUsuarioId, ativo: true }, select: { id: true } })
       if (!ativo) throw new ErroDeNegocio('Escolha uma pessoa ativa da equipe.')
     }
+    const { recepcao: recepcaoPadrao, ...padrao } = PADRAO_AGENTE(tipo)
     const linha = await tx.agenteIA.upsert({
       where: { consultorioId_tipo: { consultorioId, tipo } },
-      create: { consultorioId, ...PADRAO_AGENTE(tipo), ...campos },
-      update: campos,
+      create: { consultorioId, ...padrao, extras: extras ?? recepcaoPadrao, ...colunas },
+      update: { ...colunas, ...(extras && { extras }) },
     })
     await tx.logAuditoria.create({ data: {
       consultorioId, usuarioId, acao: 'AGENTE_IA_CONFIG', entidade: 'AgenteIA', entidadeId: linha.id,
@@ -53,6 +66,17 @@ export async function estatisticasAgente(consultorioId: string, tipo: Tipo, agor
     where: { id: consultorioId }, select: { fusoHorario: true },
   })).fusoHorario
   const where = { consultorioId, tipo }
+  if (tipo === 'RECEPCAO') {
+    // Recepção: leads que chegaram e quantos a IA agendou (a "resposta" aqui é o agendamento).
+    const leads30d = { ...where, criadoEm: { gte: new Date(agora.getTime() - 30 * 86_400_000), lte: agora } }
+    const [conversas, hoje, leads, agendados] = await prisma.$transaction([
+      prisma.conversaIA.count({ where }),
+      prisma.conversaIA.count({ where: { ...where, criadoEm: { gte: inicioDoDiaNoFuso(fuso, agora), lte: agora } } }),
+      prisma.conversaIA.count({ where: leads30d }),
+      prisma.conversaIA.count({ where: { ...leads30d, consultaId: { not: null } } }),
+    ], { isolationLevel: 'RepeatableRead' })
+    return { conversas, hoje, resposta30d: leads ? Math.round(100 * agendados / leads) : null }
+  }
   const abertas30d = { ...where, aberturaEnviadaEm: { gte: new Date(agora.getTime() - 30 * 86_400_000), lte: agora } }
   const [conversas, hoje, abertas, respondidas] = await prisma.$transaction([
     prisma.conversaIA.count({ where }),

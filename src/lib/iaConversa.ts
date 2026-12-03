@@ -107,7 +107,7 @@ ${REGRAS}`
 
 const TEXTO_AUTOR = { IA: 'Assistente', PACIENTE: 'Paciente', EQUIPE: 'Equipe' } as const
 
-async function chamar<T>(system: string, user: string, esquema: object): Promise<T> {
+export async function chamar<T>(system: string, user: string, esquema: object): Promise<T> {
   if (!iaConfigurada()) throw new ErroDeNegocio('Assistente com IA ainda não configurado')
   const cliente = new Anthropic()
   // Sonnet com esforço baixo: resposta curta e classificada não precisa do Opus (custo ~metade).
@@ -170,7 +170,7 @@ export async function testarAgente(c: { clinica: string; config: ConfigAgente; c
 
   const { nome, tom, tipo } = c.config
   const resultado = await responderConversa({
-    clinica: c.clinica, assinatura: `${nome}, da ${c.clinica}`, nome, tom, tipo,
+    clinica: c.clinica, assinatura: `${nome}, da ${c.clinica}`, nome, tom, tipo: tipo as 'POS_VENDA' | 'RECUPERACAO',
     conhecimento: c.conhecimento, primeiroNome: 'Alex', turnos: c.turnos,
   })
   return { ...resultado, gatilho: null }

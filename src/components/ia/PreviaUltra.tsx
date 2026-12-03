@@ -16,7 +16,7 @@ export default function PreviaUltra({ aba }: { aba: AbaAssistente }) {
       <Link href={appUrl('/cobranca')} className="btn-marca">Quero o Ultra <ArrowRight size={15} /></Link>
     </div>
     {aba === 'base' ? <BaseConhecimento exemplo={CONHECIMENTO_EXEMPLO} /> : <>
-      <FaixaFluxo ativos={2} />
+      <FaixaFluxo ativos={2} total={2} />
       <div className="grid gap-4 md:grid-cols-2">
         {AGENTES_EXEMPLO.agentes.map(a => <CartaoAgente key={a.config.tipo} agente={a} ativo conectado />)}
       </div>

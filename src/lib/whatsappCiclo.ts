@@ -3,6 +3,7 @@ import { prisma } from './prisma'
 import { ErroDeNegocio } from './api'
 import { notificar, equipeDoConsultorio, superAdmins } from './notificacoes'
 import { statusAposSalvar } from './whatsappRegras'
+import { temIA, type PlanoNome } from './planos'
 
 /** Ultra pagou: a instância precisa ser criada à mão. Idempotente: só avisa na primeira virada. */
 export async function aoVirarUltraPago(consultorioId: string): Promise<void> {
@@ -84,7 +85,7 @@ export async function salvarInstancia(
     select: { plano: true, whatsappStatus: true, whatsappSegredoWebhook: true },
   })
   if (!atual) throw new ErroDeNegocio('Consultório não encontrado')
-  if (atual.plano !== 'ULTRA') throw new ErroDeNegocio('Este consultório não está no plano Ultra.')
+  if (!temIA(atual.plano as PlanoNome)) throw new ErroDeNegocio('Este consultório não está num plano com IA.')
 
   // Mantém o segredo: a URL já colada na instância continua valendo.
   const segredo = atual.whatsappSegredoWebhook ?? randomBytes(32).toString('hex')

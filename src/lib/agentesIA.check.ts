@@ -55,3 +55,16 @@ for (const transicao of Object.values(TRANSICOES)) {
 }
 
 console.log('agentes: todos os checks passaram')
+
+// --- recepção: config extra em `extras`, padrão do Mundo Ótico completo ---
+{
+  const rec = PADRAO_AGENTE('RECEPCAO')
+  assert.equal(rec.ativo, false, 'recepção nasce desligada')
+  assert.equal(completude(rec), 100, 'padrão da recepção está completo')
+  assert.deepEqual(rec.recepcao.followupMin, [20, 60, 120, 180, 1440, 2880])
+  const lida = configDoAgente({ extras: { maxPorDia: 3, perguntas: 'inválido' } }, 'RECEPCAO')
+  assert.equal(lida.recepcao.maxPorDia, 3, 'lê o campo válido de extras')
+  assert.deepEqual(lida.recepcao.perguntas, rec.recepcao.perguntas, 'campo inválido volta ao padrão')
+  assert.equal(SECOES.agendamento.safeParse({ recepcao: { ...rec.recepcao, janelaDias: 0 } }).success, false)
+}
+console.log('agentes: recepção verificada')

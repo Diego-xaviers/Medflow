@@ -36,7 +36,7 @@ export class ErroProvedor extends Error {
 }
 
 export type EventoWhatsapp =
-  | { tipo: 'RECEBIDA'; idProvedor: string; telefone: string; texto: string | null; deMim: boolean }
+  | { tipo: 'RECEBIDA'; idProvedor: string; telefone: string; texto: string | null; deMim: boolean; nome?: string | null }
   | { tipo: 'CONECTOU'; numero: string | null }
   | { tipo: 'DESCONECTOU' }
   | { tipo: 'IGNORAR' }
@@ -134,5 +134,7 @@ export function lerEvento(corpo: unknown): EventoWhatsapp {
     telefone: c.phone,
     texto: typeof mensagem === 'string' && mensagem ? mensagem : null,
     deMim: c.fromMe === true,
+    // Nome do perfil no WhatsApp: só para batizar o lead novo, a IA confirma o nome na conversa.
+    nome: typeof c.senderName === 'string' && c.senderName.trim() ? c.senderName.trim().slice(0, 80) : null,
   }
 }

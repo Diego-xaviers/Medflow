@@ -9,7 +9,7 @@ import {
   MessageSquare, BarChart3, LifeBuoy, Sparkles, Settings, UserCircle, UsersRound, Building2, Network,
 } from 'lucide-react'
 import { podeAbrir, type PapelUsuario } from '@/lib/permissoes'
-import { planoLibera, type PlanoNome } from '@/lib/planos'
+import { planoLibera, temIA, type PlanoNome } from '@/lib/planos'
 import { appUrl, telaDaUrl } from '@/lib/rotas'
 import { SimboloDiop } from '@/components/SimboloDiop'
 
@@ -129,8 +129,8 @@ export default function Sidebar({ aoNavegar, variante = 'fixa' }: { aoNavegar?: 
     .filter((i) =>
       podeAbrir(papel, i.href, sessao?.user?.telas, sessao?.user?.redeId) &&
       planoLibera(plano, i.href))
-    // O Assistente IA aparece para todos, mas avisa que é do Ultra.
-    .map((i) => (['/ia', '/conversas'].includes(i.href) && plano && plano !== 'ULTRA' ? { ...i, selo: 'Ultra' } : i))
+    // O Assistente IA aparece para todos, mas avisa que é de plano com IA.
+    .map((i) => (['/ia', '/conversas'].includes(i.href) && plano && !temIA(plano) ? { ...i, selo: 'IA' } : i))
 
   const principaisVisiveis = visiveis(principais)
   const operacaoVisiveis = visiveis(operacao)

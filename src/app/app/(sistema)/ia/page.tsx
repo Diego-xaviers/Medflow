@@ -15,7 +15,7 @@ import BaseConhecimento from '@/components/ia/BaseConhecimento'
 import CarregandoIA from '@/components/ia/CarregandoIA'
 import ResumoIA from '@/components/ia/ResumoIA'
 
-type RespostaPainel = { liberado: false } | Painel
+type RespostaPainel = { liberado: false } | (Painel & { somenteRecepcao?: boolean })
 
 /**
  * Assistente IA: análise do consultório, lotes de pacientes para reativar,
@@ -77,10 +77,12 @@ export default function PaginaAssistenteIA() {
   }, [semMensagem, trabalhando, mutate])
 
   const liberado = data && data.liberado
-  const primeiraVez = liberado && !comecou && !data.analise && data.andamento.length === 0
+  // Pro + IA: só a recepção (agentes, base e WhatsApp); lotes e análise são do Ultra.
+  const soRecepcao = Boolean(liberado && data.somenteRecepcao)
+  const primeiraVez = liberado && !soRecepcao && !comecou && !data.analise && data.andamento.length === 0
 
   // Sem Ultra só existem as abas de prévia (agentes e base).
-  const abaVista: AbaAssistente = data && !data.liberado && (aba === 'geral' || aba === 'atividade') ? 'agentes' : aba
+  const abaVista: AbaAssistente = data && (!data.liberado || soRecepcao) && (aba === 'geral' || aba === 'atividade') ? 'agentes' : aba
   const zap = liberado ? data.whatsapp : null
   const conectado = zap?.status === 'CONECTADO'
 
@@ -91,7 +93,7 @@ export default function PaginaAssistenteIA() {
           <h1 className="titulo-pagina flex items-center gap-2.5">
             <Sparkles size={22} className="text-brand-500" strokeWidth={2.2} /> Assistente IA
           </h1>
-          <p className="subtitulo mt-1">Sua secretária no WhatsApp: reativa pacientes e acompanha o pós-venda.</p>
+          <p className="subtitulo mt-1">{soRecepcao ? 'Sua recepcionista no WhatsApp: atende o lead do anúncio e agenda sozinha.' : 'Sua secretária no WhatsApp: atende leads, reativa pacientes e acompanha o pós-venda.'}</p>
         </div>
         {zap && (
           <button onClick={() => setAba('agentes')}
@@ -120,16 +122,16 @@ export default function PaginaAssistenteIA() {
         </div>
       )}
 
-      {liberado && !primeiraVez && <ResumoIA painel={data} />}
+      {liberado && !soRecepcao && !primeiraVez && <ResumoIA painel={data} />}
 
-      {data && <AbasAssistente aba={abaVista} aoMudar={setAba} ocultar={data.liberado ? [] : ['geral', 'atividade']} />}
+      {data && <AbasAssistente aba={abaVista} aoMudar={setAba} ocultar={data.liberado && !soRecepcao ? [] : ['geral', 'atividade']} />}
 
       <AnimatePresence mode="wait">
         <motion.div key={abaVista} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }}
           transition={{ duration: 0.18 }}>
           {data && !data.liberado && <PreviaUltra aba={abaVista} />}
 
-          {liberado && aba === 'geral' && (primeiraVez ? (
+          {liberado && abaVista === 'geral' && (primeiraVez ? (
             <div className="cartao relative overflow-hidden px-6 py-14 sm:py-20 text-center">
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(0,220,130,0.14),transparent_60%)] pointer-events-none" />
               <div className="relative">
@@ -158,13 +160,13 @@ export default function PaginaAssistenteIA() {
             </>
           ))}
 
-          {liberado && aba === 'agentes' && (
+          {liberado && abaVista === 'agentes' && (
             <Agentes painel={data} aoMudar={(p) => mutate(p, { revalidate: false })} aoConectar={() => mutate()} />
           )}
 
-          {liberado && aba === 'atividade' && <AtividadeContatos />}
+          {liberado && abaVista === 'atividade' && <AtividadeContatos />}
 
-          {liberado && aba === 'base' && <BaseConhecimento />}
+          {liberado && abaVista === 'base' && <BaseConhecimento />}
         </motion.div>
       </AnimatePresence>
 

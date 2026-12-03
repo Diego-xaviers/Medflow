@@ -17,12 +17,13 @@ import {
   planoLibera,
   planoNecessario,
   temRecurso,
+  LEADS_RECEPCAO_MES,
   PRECO_TABELA,
   TETO_USUARIOS,
   type PlanoNome,
 } from './planos'
 
-const TODOS: PlanoNome[] = ['BASICO', 'PRO', 'ULTRA']
+const TODOS: PlanoNome[] = ['BASICO', 'PRO', 'PRO_IA', 'ULTRA']
 
 // --- ordem dos planos ---
 assert.ok(planoAtende('ULTRA', 'BASICO'), 'ULTRA deve atender BASICO')
@@ -43,6 +44,10 @@ for (const plano of TODOS) assert.ok(planoLibera(plano, '/ia'), `${plano} abre /
 assert.equal(planoNecessario('/ia'), null, '/ia não exige plano para abrir')
 assert.ok(!temRecurso('BASICO', 'iaPosVenda') && !temRecurso('PRO', 'iaPosVenda'), 'IA só no Ultra')
 assert.ok(temRecurso('ULTRA', 'iaPosVenda'), 'Ultra tem a IA')
+assert.ok(!temRecurso('PRO_IA', 'iaPosVenda') && temRecurso('PRO_IA', 'iaRecepcao'), 'Pro + IA só tem a recepção')
+assert.ok(!temRecurso('PRO', 'iaRecepcao') && temRecurso('ULTRA', 'iaRecepcao'), 'recepção no Pro + IA e no Ultra')
+assert.ok(LEADS_RECEPCAO_MES.PRO_IA < LEADS_RECEPCAO_MES.ULTRA, 'Pro + IA nunca atende mais leads que o Ultra')
+assert.ok(planoLibera('PRO_IA', '/financeiro'), 'Pro + IA tem tudo do Pro')
 
 // Subrota herda o gate da tela: sem isto, /financeiro/abc passaria.
 assert.ok(!planoLibera('BASICO', '/financeiro/alguma-coisa'), 'subrota tambem barra')
