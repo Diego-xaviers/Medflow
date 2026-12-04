@@ -19,6 +19,15 @@
  *   POST {wabaId}/subscribed_apps         -> liga o webhook do app à conta da clínica
  * Webhook único (/api/webhooks/meta), assinado com META_APP_SECRET; a clínica sai do phone_number_id.
  *
+ * Evolution API v2 (Pro + IA, instalada na nossa VPS), base EVOLUTION_URL, header `apikey`:
+ *   POST   instance/create              { instanceName, integration: 'WHATSAPP-BAILEYS', webhook } -> { hash }  (só a chave global)
+ *   GET    instance/connect/{nome}      -> { base64, code } ou, já conectada, { instance: { state: 'open' } }
+ *   GET    instance/connectionState/{nome} -> { instance: { state: 'open' | 'connecting' | 'close' } }
+ *   POST   message/sendText/{nome}      { number, text } -> { key: { id } }
+ *   DELETE instance/logout/{nome} e instance/delete/{nome}
+ * Rotas com {nome} aceitam a chave global ou o token da instância (o `hash`). Webhook por clínica,
+ * com o segredo na URL; eventos `messages.upsert` e `connection.update`.
+ *
  * Reservado (parceiro integrador, ainda não implementado):
  * `criarInstanciaParceiro` -> POST /instances/integrator/on-demand
  * `cancelarInstanciaParceiro` -> POST /instances/{id}/token/{token}/integrator/on-demand/cancel
@@ -30,9 +39,9 @@ import { telefoneE164 } from './whatsapp'
 
 export { telefoneE164 }
 
-export type Provedor = 'ZAPI' | 'META'
+export type Provedor = 'ZAPI' | 'META' | 'EVOLUTION'
 
-/** Na Meta, `id` é o phone_number_id e `token` o token do usuário do sistema. */
+/** Na Meta, `id` é o phone_number_id e `token` o token do usuário do sistema. Na Evolution, o nome e o token da instância. */
 export interface Instancia {
   id: string
   token: string
@@ -97,6 +106,12 @@ export async function enviarTexto(i: Instancia, telefone: string, texto: string)
   const phone = telefoneE164(telefone)
   if (!phone) falhou('telefone inválido')
   if (i.provedor === 'META') return enviarTextoMeta(i, phone, texto)
+  if (i.provedor === 'EVOLUTION') {
+    const corpo = objeto(await evolution('POST', `message/sendText/${encodeURIComponent(i.id)}`, { number: phone, text: texto }, i.token))
+    const id = objeto(corpo?.key)?.id
+    if (typeof id !== 'string' || !id) falhou('evolution sendText: resposta sem key.id')
+    return { idProvedor: id }
+  }
 
   const corpo = objeto(await lerJson(await chamar(i, 'POST', 'send-text', { phone, message: texto })))
   const id = corpo?.messageId ?? corpo?.id
@@ -105,6 +120,12 @@ export async function enviarTexto(i: Instancia, telefone: string, texto: string)
 }
 
 export async function buscarQrCode(i: Instancia): Promise<string | null> {
+  if (i.provedor === 'EVOLUTION') {
+    const corpo = objeto(await evolution('GET', `instance/connect/${encodeURIComponent(i.id)}`, undefined, i.token))
+    const base64 = corpo?.base64 ?? objeto(corpo?.qrcode)?.base64
+    if (typeof base64 !== 'string' || !base64) return null
+    return base64.startsWith('data:') ? base64 : `data:image/png;base64,${base64}`
+  }
   const bruto = (await (await chamar(i, 'GET', 'qr-code/image')).text()).trim()
 
   // shortcut: formato do QR não confirmado (docs só dizem "imagem base64"), confirmar com uma instância real
@@ -122,12 +143,21 @@ export async function buscarQrCode(i: Instancia): Promise<string | null> {
 }
 
 export async function estaConectado(i: Instancia): Promise<{ conectado: boolean; numero: string | null }> {
+  if (i.provedor === 'EVOLUTION') {
+    const corpo = objeto(await evolution('GET', `instance/connectionState/${encodeURIComponent(i.id)}`, undefined, i.token))
+    // O número chega pelo webhook connection.update (wuid).
+    return { conectado: objeto(corpo?.instance)?.state === 'open', numero: null }
+  }
   const corpo = objeto(await lerJson(await chamar(i, 'GET', 'status')))
   // shortcut: o status não traz o número conectado (só o webhook "Ao conectar"), confirmar com uma instância real
   return { conectado: corpo?.connected === true, numero: null }
 }
 
 export async function desconectar(i: Instancia): Promise<void> {
+  if (i.provedor === 'EVOLUTION') {
+    await evolution('DELETE', `instance/logout/${encodeURIComponent(i.id)}`, undefined, i.token)
+    return
+  }
   await chamar(i, 'GET', 'disconnect')
 }
 
@@ -246,4 +276,84 @@ export function lerEventosMeta(corpo: unknown): { phoneNumberId: string; evento:
     }
   }
   return saida
+}
+
+// ---------------------------------------------------------------------------
+// Evolution API (WhatsApp por QR code, instalada na nossa VPS)
+// ---------------------------------------------------------------------------
+
+/** Sem `chave`, usa a global (EVOLUTION_API_KEY): só ela cria e apaga instâncias. */
+async function evolution(metodo: 'GET' | 'POST' | 'DELETE', caminho: string, corpo?: unknown, chave?: string): Promise<unknown> {
+  const base = process.env.EVOLUTION_URL?.trim().replace(/\/+$/, '')
+  const apikey = chave || process.env.EVOLUTION_API_KEY
+  if (!base || !apikey) falhou('EVOLUTION_URL ou EVOLUTION_API_KEY ausente')
+  let res: Response
+  try {
+    res = await fetch(`${base}/${caminho}`, {
+      method: metodo,
+      headers: { apikey, 'Content-Type': 'application/json' },
+      body: corpo === undefined ? undefined : JSON.stringify(corpo),
+      signal: AbortSignal.timeout(20_000),
+    })
+  } catch (e) {
+    falhou(`evolution ${caminho}: ${e instanceof Error ? e.message : e}`)
+  }
+  if (!res.ok) falhou(`evolution ${caminho}: HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 200)}`)
+  return lerJson(res)
+}
+
+/** Cria a instância já com o webhook da clínica. Devolve o token dela (o `hash`). */
+export async function criarInstanciaEvolution(nome: string, urlWebhook: string): Promise<string> {
+  const corpo = objeto(await evolution('POST', 'instance/create', {
+    instanceName: nome,
+    integration: 'WHATSAPP-BAILEYS',
+    qrcode: false,
+    webhook: { enabled: true, url: urlWebhook, byEvents: false, base64: false, events: ['MESSAGES_UPSERT', 'CONNECTION_UPDATE'] },
+  }))
+  const hash = corpo?.hash
+  if (typeof hash !== 'string' || !hash) falhou('evolution instance/create: resposta sem hash')
+  return hash
+}
+
+/** Some com a instância na VPS (desconecta antes, se preciso). */
+export async function apagarInstanciaEvolution(nome: string): Promise<void> {
+  await evolution('DELETE', `instance/delete/${encodeURIComponent(nome)}`)
+}
+
+/** Nunca lança: qualquer formato inesperado vira IGNORAR. */
+export function lerEventoEvolution(corpo: unknown): EventoWhatsapp {
+  const ignorar: EventoWhatsapp = { tipo: 'IGNORAR' }
+  const c = objeto(corpo)
+  const dados = objeto(c?.data)
+  if (!c || !dados) return ignorar
+
+  if (c.event === 'connection.update') {
+    if (dados.state === 'open') {
+      const numero = typeof dados.wuid === 'string' ? dados.wuid.split('@')[0].replace(/\D/g, '') : ''
+      return { tipo: 'CONECTOU', numero: numero || null }
+    }
+    // 'connecting' é transitório; 'close' sem reconexão e 'refused' (QR expirou) derrubam.
+    return dados.state === 'close' || dados.state === 'refused' ? { tipo: 'DESCONECTOU' } : ignorar
+  }
+
+  if (c.event !== 'messages.upsert') return ignorar
+  const chave = objeto(dados.key)
+  const jid = chave?.remoteJid
+  const id = chave?.id
+  // Só conversa individual com número de telefone: grupo, status, canal e @lid sem número ficam de fora.
+  if (typeof jid !== 'string' || !jid.endsWith('@s.whatsapp.net') || typeof id !== 'string' || !id) return ignorar
+  const telefone = jid.split('@')[0].replace(/\D/g, '')
+  if (!telefone) return ignorar
+
+  const msg = objeto(dados.message)
+  const texto = msg?.conversation ?? objeto(msg?.extendedTextMessage)?.text
+  const nome = dados.pushName
+  return {
+    tipo: 'RECEBIDA',
+    idProvedor: id,
+    telefone,
+    texto: typeof texto === 'string' && texto ? texto : null,
+    deMim: chave?.fromMe === true,
+    nome: typeof nome === 'string' && nome.trim() ? nome.trim().slice(0, 80) : null,
+  }
 }

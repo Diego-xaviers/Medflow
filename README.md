@@ -221,9 +221,23 @@ lembretes das consultas que ela marcou.
 node -e "fetch('http://localhost:3000/api/cron/recepcao',{headers:{authorization:'Bearer '+process.env.CRON_SECRET}}).then(r=>process.exit(r.ok?0:1))"
 ```
 
-### WhatsApp oficial (Meta) no Pro + IA
+### WhatsApp por QR code (Evolution API) no Pro + IA
 
-O Pro + IA fala pela API oficial do WhatsApp; o Ultra continua na Z-API.
+O Pro + IA fala pela Evolution API, instalada na nossa VPS (sem mensalidade);
+o Ultra continua na Z-API. Uma instalação serve todas as clínicas: o Diop cria
+a instância de cada uma sozinho e a clínica só lê o QR em Assistente IA. O
+WhatsApp do celular continua funcionando. Variáveis no app do Diop:
+
+- `EVOLUTION_URL`: endereço da Evolution, por exemplo `https://wa.diop.com.br`.
+- `EVOLUTION_API_KEY`: o mesmo valor de `AUTHENTICATION_API_KEY` da Evolution.
+
+O webhook de cada clínica (`/api/webhooks/evolution/<segredo>`) é ligado na
+criação da instância. Para voltar o Pro + IA para a Meta, troque o retorno de
+`provedorDoPlano` em `src/lib/planos.ts`.
+
+### WhatsApp oficial (Meta)
+
+Pronto no código, fora de uso hoje (reservado para a coexistência).
 Um app da Meta serve todas as clínicas. Variáveis no Dokploy:
 
 - `META_APP_SECRET`: chave secreta do app (Configurações do app → Básico).

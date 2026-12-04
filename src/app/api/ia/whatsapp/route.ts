@@ -5,7 +5,8 @@ import { rota, ErroDeNegocio } from '@/lib/api'
 import { registrarAuditoria } from '@/lib/auditoria'
 import { dadosWhatsapp, montarPainel } from '@/lib/lotesServidor'
 import { instanciaDo } from '@/lib/conversasServidor'
-import { buscarQrCode, desconectar, estaConectado } from '@/lib/whatsappProvedor'
+import { buscarQrCode, desconectar, estaConectado, type Instancia } from '@/lib/whatsappProvedor'
+import { garantirInstanciaEvolution } from '@/lib/whatsappCiclo'
 import { TEXTO_POS_VENDA } from '@/lib/whatsappRegras'
 import { temRecurso } from '@/lib/planos'
 import { exigirAssistente } from '../acesso'
@@ -24,10 +25,13 @@ export async function GET() {
 
     let qrCode: string | null = null
     let erroConexao = false
-    // Meta não tem QR: o número oficial é ligado pelo suporte no admin.
-    if (c.whatsappProvedor === 'ZAPI' && c.whatsappStatus === 'DESCONECTADO' && c.whatsappInstanciaId && c.whatsappInstanciaToken) {
-      const instancia = { id: c.whatsappInstanciaId, token: c.whatsappInstanciaToken }
+    // Meta não tem QR: o número oficial é ligado pelo suporte no admin. Evolution: a instância nasce aqui.
+    const evolution = c.whatsappProvedor === 'EVOLUTION'
+    if (c.whatsappStatus === 'DESCONECTADO' && (evolution || (c.whatsappProvedor === 'ZAPI' && c.whatsappInstanciaId && c.whatsappInstanciaToken))) {
       try {
+        const instancia: Instancia = evolution
+          ? { ...(await garantirInstanciaEvolution(consultorioId)), provedor: 'EVOLUTION' }
+          : { id: c.whatsappInstanciaId!, token: c.whatsappInstanciaToken! }
         // Não depende só do webhook de conexão: pergunta antes de mostrar o QR.
         const { conectado, numero } = await estaConectado(instancia)
         // O provedor pode ter falhado ao desconectar: "conectado" logo depois do

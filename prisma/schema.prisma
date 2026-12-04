@@ -108,7 +108,8 @@ model Consultorio {
   /// WhatsApp via Z-API (etapa 2): uma instância por consultório. O segredo
   /// vai na URL do webhook para identificar a clínica sem confiar no corpo.
   whatsappStatus            StatusWhatsapp @default(SEM_INSTANCIA)
-  /// ZAPI (Ultra) ou META (API oficial, Pro + IA). Na Meta, o id é o phone_number_id.
+  /// ZAPI (Ultra), EVOLUTION (Pro + IA, na nossa VPS) ou META (API oficial). Na Meta, o id é o phone_number_id;
+  /// na Evolution, o nome da instância.
   whatsappProvedor          ProvedorWhatsapp @default(ZAPI)
   whatsappInstanciaId       String?
   whatsappInstanciaToken    String?
@@ -969,6 +970,7 @@ model AnaliseIA {
 enum ProvedorWhatsapp {
   ZAPI
   META
+  EVOLUTION
 }
 
 enum StatusWhatsapp {

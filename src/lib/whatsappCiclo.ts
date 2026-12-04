@@ -4,10 +4,35 @@ import { ErroDeNegocio } from './api'
 import { notificar, equipeDoConsultorio, superAdmins } from './notificacoes'
 import { statusAposSalvar } from './whatsappRegras'
 import { provedorDoPlano, temIA, type PlanoNome } from './planos'
-import { ligarNumeroMeta } from './whatsappProvedor'
+import { apagarInstanciaEvolution, criarInstanciaEvolution, ligarNumeroMeta } from './whatsappProvedor'
 
-/** Ultra pagou: a instância precisa ser criada à mão. Idempotente: só avisa na primeira virada. */
+/**
+ * Plano com IA pago. Z-API e Meta: a instância é criada à mão (aviso ao admin, prazo de 24 h).
+ * Evolution: o Diop cria a instância sozinho quando a clínica abre a tela; aqui só libera o QR.
+ * Idempotente: só avisa na primeira virada.
+ */
 export async function aoVirarUltraPago(consultorioId: string): Promise<void> {
+  const atual = await prisma.consultorio.findUnique({ where: { id: consultorioId }, select: { plano: true } })
+  if (atual && temIA(atual.plano as PlanoNome) && provedorDoPlano(atual.plano as PlanoNome) === 'EVOLUTION') {
+    const { count } = await prisma.consultorio.updateMany({
+      where: { id: consultorioId, whatsappStatus: { in: ['SEM_INSTANCIA', 'EM_CONFIGURACAO'] } },
+      // Limpa credenciais de outro provedor (ex.: veio do Ultra, a Z-API guarda id/token): a instância nova nasce no QR.
+      data: {
+        whatsappStatus: 'DESCONECTADO', whatsappProvedor: 'EVOLUTION', whatsappConfiguracaoDesde: null,
+        whatsappInstanciaId: null, whatsappInstanciaToken: null, whatsappNumero: null,
+      },
+    })
+    if (count > 0) {
+      await notificar({
+        usuarioIds: await equipeDoConsultorio(consultorioId),
+        consultorioId,
+        tipo: 'ASSISTENTE_IA',
+        titulo: 'Seu Assistente IA está pronto. Conecte o WhatsApp da clínica lendo o código QR.',
+        link: '/ia',
+      })
+    }
+    return
+  }
   const { count } = await prisma.consultorio.updateMany({
     where: { id: consultorioId, whatsappStatus: 'SEM_INSTANCIA' },
     data: { whatsappStatus: 'EM_CONFIGURACAO', whatsappConfiguracaoDesde: new Date() },
@@ -52,11 +77,24 @@ export async function aoSairDoUltra(consultorioId: string): Promise<void> {
       data: { status: 'ENCERRADA' },
     })
   })
+  const antes = await prisma.consultorio.findUniqueOrThrow({
+    where: { id: consultorioId },
+    select: { whatsappProvedor: true, whatsappInstanciaId: true },
+  })
+  const evolution = antes.whatsappProvedor === 'EVOLUTION'
+  if (evolution && antes.whatsappInstanciaId) {
+    // Instância nossa: apaga direto. Se falhar, fica órfã na VPS sem enviar nada (o Diop esquece o token).
+    await apagarInstanciaEvolution(antes.whatsappInstanciaId).catch((e) => console.error('[whatsapp] apagar instância Evolution:', e))
+  }
   const c = await prisma.consultorio.update({
     where: { id: consultorioId },
-    data: { iaPosVendaLigada: false, whatsappStatus: 'SEM_INSTANCIA', whatsappConfiguracaoDesde: null },
+    data: {
+      iaPosVendaLigada: false, whatsappStatus: 'SEM_INSTANCIA', whatsappConfiguracaoDesde: null,
+      ...(evolution && { whatsappInstanciaId: null, whatsappInstanciaToken: null, whatsappNumero: null }),
+    },
     select: { nome: true },
   })
+  if (evolution) return
   await notificar({
     usuarioIds: await superAdmins(),
     consultorioId: null,
@@ -66,11 +104,40 @@ export async function aoSairDoUltra(consultorioId: string): Promise<void> {
   })
 }
 
-/** URL que o dono cola na instância; null se NEXTAUTH_URL não existe. Na Meta é uma só, para o app inteiro. */
-export function urlDoWebhook(segredo: string | null, provedor: 'ZAPI' | 'META' = 'ZAPI'): string | null {
+/** URL do webhook; null se NEXTAUTH_URL não existe. Na Meta é uma só, para o app inteiro. */
+export function urlDoWebhook(segredo: string | null, provedor: 'ZAPI' | 'META' | 'EVOLUTION' = 'ZAPI'): string | null {
   const base = process.env.NEXTAUTH_URL?.trim().replace(/\/+$/, '')
   if (provedor === 'META') return base ? `${base}/api/webhooks/meta` : null
-  return base && segredo ? `${base}/api/webhooks/zapi/${segredo}` : null
+  const pasta = provedor === 'EVOLUTION' ? 'evolution' : 'zapi'
+  return base && segredo ? `${base}/api/webhooks/${pasta}/${segredo}` : null
+}
+
+/**
+ * Evolution: cria a instância da clínica na primeira vez que ela abre a tela do QR.
+ * O nome leva um sufixo aleatório para nunca colidir com uma instância antiga que ficou na VPS.
+ */
+export async function garantirInstanciaEvolution(consultorioId: string): Promise<{ id: string; token: string }> {
+  const c = await prisma.consultorio.findUniqueOrThrow({
+    where: { id: consultorioId },
+    select: { whatsappInstanciaId: true, whatsappInstanciaToken: true, whatsappSegredoWebhook: true },
+  })
+  if (c.whatsappInstanciaId && c.whatsappInstanciaToken) return { id: c.whatsappInstanciaId, token: c.whatsappInstanciaToken }
+
+  const segredo = c.whatsappSegredoWebhook ?? randomBytes(32).toString('hex')
+  const url = urlDoWebhook(segredo, 'EVOLUTION')
+  if (!url) throw new ErroDeNegocio('NEXTAUTH_URL não está definida: não dá para montar o webhook do WhatsApp.')
+  const id = `diop-${consultorioId.slice(-8)}-${randomBytes(3).toString('hex')}`
+  const token = await criarInstanciaEvolution(id, url)
+  // Duas telas abertas ao mesmo tempo: só a primeira grava; a outra apaga a sua e usa a gravada.
+  const { count } = await prisma.consultorio.updateMany({
+    where: { id: consultorioId, whatsappInstanciaId: null },
+    data: { whatsappProvedor: 'EVOLUTION', whatsappInstanciaId: id, whatsappInstanciaToken: token, whatsappSegredoWebhook: segredo },
+  })
+  if (count === 0) {
+    await apagarInstanciaEvolution(id).catch((e) => console.error('[whatsapp] apagar instância duplicada:', e))
+    return garantirInstanciaEvolution(consultorioId)
+  }
+  return { id, token }
 }
 
 export async function salvarInstancia(
@@ -90,6 +157,7 @@ export async function salvarInstancia(
   if (!atual) throw new ErroDeNegocio('Consultório não encontrado')
   if (!temIA(atual.plano as PlanoNome)) throw new ErroDeNegocio('Este consultório não está num plano com IA.')
 
+  if (provedorDoPlano(atual.plano as PlanoNome) === 'EVOLUTION') throw new ErroDeNegocio('Neste plano o Diop cria a conexão sozinho: a clínica só lê o código QR no Assistente IA.')
   if (provedorDoPlano(atual.plano as PlanoNome) === 'META') return salvarNumeroMeta(consultorioId, id, token, wabaId?.trim() ?? '')
 
   // Mantém o segredo: a URL já colada na instância continua valendo.

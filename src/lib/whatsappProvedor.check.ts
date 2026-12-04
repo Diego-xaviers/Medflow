@@ -17,6 +17,7 @@ import {
   ErroProvedor,
   estaConectado,
   lerEventosMeta,
+  lerEventoEvolution,
   ligarNumeroMeta,
   lerEvento,
   telefoneE164,
@@ -194,6 +195,23 @@ async function main() {
   assert.equal(assinaturaMetaValida(cru + ' ', assinatura, 'segredo'), false)
   assert.equal(assinaturaMetaValida(cru, assinatura, undefined), false)
   assert.equal(assinaturaMetaValida(cru, null, 'segredo'), false)
+
+  // Evolution: envelope { event, instance, data } do webhook (código-fonte v2.3).
+  const upsert = (key: object, extra: object = {}) => ({ event: 'messages.upsert', instance: 'diop-x', data: { key, pushName: ' Ana ', message: { conversation: 'Quero marcar' }, ...extra } })
+  assert.deepEqual(lerEventoEvolution(upsert({ remoteJid: '5566999990000@s.whatsapp.net', fromMe: false, id: 'ABC' })), {
+    tipo: 'RECEBIDA', idProvedor: 'ABC', telefone: '5566999990000', texto: 'Quero marcar', deMim: false, nome: 'Ana',
+  })
+  assert.equal((lerEventoEvolution(upsert({ remoteJid: '5566999990000@s.whatsapp.net', fromMe: false, id: 'B' }, { message: { extendedTextMessage: { text: 'oi' } } })) as any).texto, 'oi')
+  assert.equal((lerEventoEvolution(upsert({ remoteJid: '5566999990000@s.whatsapp.net', fromMe: false, id: 'C' }, { message: { imageMessage: {} } })) as any).texto, null)
+  assert.equal((lerEventoEvolution(upsert({ remoteJid: '5566999990000@s.whatsapp.net', fromMe: true, id: 'D' })) as any).deMim, true)
+  for (const jid of ['1203630@g.us', 'status@broadcast', '1203@newsletter', '99887766@lid']) {
+    assert.equal(lerEventoEvolution(upsert({ remoteJid: jid, fromMe: false, id: 'E' })).tipo, 'IGNORAR', jid)
+  }
+  assert.deepEqual(lerEventoEvolution({ event: 'connection.update', data: { state: 'open', wuid: '5566999990000@s.whatsapp.net' } }), { tipo: 'CONECTOU', numero: '5566999990000' })
+  assert.equal(lerEventoEvolution({ event: 'connection.update', data: { state: 'close' } }).tipo, 'DESCONECTOU')
+  assert.equal(lerEventoEvolution({ event: 'connection.update', data: { state: 'connecting' } }).tipo, 'IGNORAR')
+  assert.equal(lerEventoEvolution({ event: 'qrcode.updated', data: {} }).tipo, 'IGNORAR')
+  assert.equal(lerEventoEvolution(null).tipo, 'IGNORAR')
 
   console.log('whatsappProvedor: todos os checks passaram')
 }

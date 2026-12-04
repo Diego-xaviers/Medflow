@@ -60,6 +60,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
         configurado: Boolean(whatsappInstanciaId && whatsappInstanciaToken),
         urlWebhook: urlDoWebhook(whatsappSegredoWebhook, provedorDoPlano(c.plano as PlanoNome)),
         provedor: c.whatsappProvedor,
+        provedorPlano: provedorDoPlano(c.plano as PlanoNome),
         limiteDiarioEnvios: c.limiteDiarioEnvios,
         configuracaoDesde: c.whatsappConfiguracaoDesde,
       },

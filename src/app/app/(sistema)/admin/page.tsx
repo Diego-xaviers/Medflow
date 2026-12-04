@@ -334,7 +334,7 @@ function PainelDoConsultorio({ id, aoFechar, aoMudar }: {
   async function salvarInstancia() {
     setOcupado(true); setErro(null)
     try {
-      await enviar(`/api/admin/consultorios/${id}`, 'PATCH', { whatsapp: { instanciaId: zId, instanciaToken: zToken, ...(c?.plano === 'PRO_IA' && { wabaId: zWaba }) } })
+      await enviar(`/api/admin/consultorios/${id}`, 'PATCH', { whatsapp: { instanciaId: zId, instanciaToken: zToken, ...(c?.whatsapp?.provedorPlano === 'META' && { wabaId: zWaba }) } })
       setZId(''); setZToken(''); setZWaba('') // o token nunca volta do servidor; limpa o campo
       await mutate(); aoMudar()
     } catch (e: any) { setErro(e.message) } finally { setOcupado(false) }
@@ -479,14 +479,14 @@ function PainelDoConsultorio({ id, aoFechar, aoMudar }: {
                     {(c.plano === 'ULTRA' || c.plano === 'PRO_IA') && c.whatsapp && (
                       <div className="mb-4 p-3 rounded-lg border border-brand-200 dark:border-brand-900 bg-brand-50/40 dark:bg-brand-900/10 space-y-3">
                         <div className="flex items-center justify-between">
-                          <p className="text-[12.5px] font-medium">{c.plano === 'PRO_IA' ? 'WhatsApp oficial (Meta)' : 'WhatsApp (Z-API)'}</p>
+                          <p className="text-[12.5px] font-medium">{({ META: 'WhatsApp oficial (Meta)', EVOLUTION: 'WhatsApp por QR code (Evolution)', ZAPI: 'WhatsApp (Z-API)' } as Record<string, string>)[c.whatsapp.provedorPlano]}</p>
                           <span className="etiqueta bg-neutro-100 dark:bg-neutro-800 text-neutro-500">
                             {({ SEM_INSTANCIA: 'Sem instância', EM_CONFIGURACAO: 'Em configuração', DESCONECTADO: 'Desconectado', CONECTADO: 'Conectado' } as Record<string, string>)[c.whatsapp.status] ?? c.whatsapp.status}
                             {c.whatsapp.numero ? ` · ${c.whatsapp.numero}` : ''}
                           </span>
                         </div>
                         <PrazoInstancia status={c.whatsapp.status} desde={c.whatsapp.configuracaoDesde} />
-                        {c.plano === 'PRO_IA' && c.whatsapp.status !== 'CONECTADO' && (
+                        {c.whatsapp.provedorPlano === 'META' && c.whatsapp.status !== 'CONECTADO' && (
                           <ol className="text-[11.5px] text-neutro-600 dark:text-neutro-400 list-decimal list-inside space-y-0.5">
                             <li>
                               No Gerenciador do WhatsApp da Meta, adicione o chip da clínica (fora do app WhatsApp).{' '}
@@ -500,7 +500,12 @@ function PainelDoConsultorio({ id, aoFechar, aoMudar }: {
                             <li>Só uma vez, no app da Meta: Webhooks com a URL abaixo, o token de verificação da variável META_WEBHOOK_VERIFY_TOKEN e o campo messages assinado.</li>
                           </ol>
                         )}
-                        {c.plano !== 'PRO_IA' && !c.whatsapp.configurado && (
+                        {c.whatsapp.provedorPlano === 'EVOLUTION' && (
+                          <p className="text-[11.5px] text-neutro-600 dark:text-neutro-400">
+                            Nada a configurar aqui: o Diop cria a conexão sozinho e a clínica lê o código QR em Assistente IA, com o WhatsApp do celular continuando a funcionar.
+                          </p>
+                        )}
+                        {c.whatsapp.provedorPlano === 'ZAPI' && !c.whatsapp.configurado && (
                           <ol className="text-[11.5px] text-neutro-600 dark:text-neutro-400 list-decimal list-inside space-y-0.5">
                             <li>
                               No painel da Z-API, crie uma instância com o nome da clínica.{' '}
@@ -514,13 +519,14 @@ function PainelDoConsultorio({ id, aoFechar, aoMudar }: {
                             <li>Pronto: a clínica é avisada e lê o código QR na tela do Assistente IA.</li>
                           </ol>
                         )}
-                        <div className={`grid gap-2 ${c.plano === 'PRO_IA' ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'}`}>
+                        {c.whatsapp.provedorPlano !== 'EVOLUTION' && <>
+                        <div className={`grid gap-2 ${c.whatsapp.provedorPlano === 'META' ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2'}`}>
                           <div>
-                            <label className="rotulo">{c.plano === 'PRO_IA' ? 'ID do número' : 'ID da instância'}</label>
+                            <label className="rotulo">{c.whatsapp.provedorPlano === 'META' ? 'ID do número' : 'ID da instância'}</label>
                             <input className="campo" autoComplete="off" value={zId} onChange={(e) => setZId(e.target.value)}
                               placeholder={c.whatsapp.configurado ? 'Já configurado' : ''} />
                           </div>
-                          {c.plano === 'PRO_IA' && <div>
+                          {c.whatsapp.provedorPlano === 'META' && <div>
                             <label className="rotulo">ID da conta (WABA)</label>
                             <input className="campo" autoComplete="off" value={zWaba} onChange={(e) => setZWaba(e.target.value)}
                               placeholder={c.whatsapp.configurado ? 'Já configurado' : ''} />
@@ -532,14 +538,14 @@ function PainelDoConsultorio({ id, aoFechar, aoMudar }: {
                               placeholder={c.whatsapp.configurado ? 'Já configurado' : ''} />
                           </div>
                         </div>
-                        <button type="button" onClick={salvarInstancia} disabled={ocupado || !zId.trim() || !zToken.trim() || (c.plano === 'PRO_IA' && !zWaba.trim())}
+                        <button type="button" onClick={salvarInstancia} disabled={ocupado || !zId.trim() || !zToken.trim() || (c.whatsapp.provedorPlano === 'META' && !zWaba.trim())}
                           className="btn-suave !py-2 !px-3">
-                          <Check size={13} /> {c.plano === 'PRO_IA' ? 'Salvar e conectar' : 'Salvar instância'}
+                          <Check size={13} /> {c.whatsapp.provedorPlano === 'META' ? 'Salvar e conectar' : 'Salvar instância'}
                         </button>
-                        {(c.whatsapp.configurado || c.plano === 'PRO_IA') && (
+                        {(c.whatsapp.configurado || c.whatsapp.provedorPlano === 'META') && (
                           c.whatsapp.urlWebhook ? (
                             <div>
-                              <label className="rotulo">{c.plano === 'PRO_IA' ? 'URL do webhook no app da Meta (uma só para todas as clínicas)' : 'URL do webhook (colar em Ao receber, Ao conectar e Ao desconectar)'}</label>
+                              <label className="rotulo">{c.whatsapp.provedorPlano === 'META' ? 'URL do webhook no app da Meta (uma só para todas as clínicas)' : 'URL do webhook (colar em Ao receber, Ao conectar e Ao desconectar)'}</label>
                               <div className="flex items-center gap-2">
                                 <input readOnly className="campo font-mono text-[11px]" value={c.whatsapp.urlWebhook}
                                   onFocus={(e) => e.currentTarget.select()} />
@@ -555,6 +561,7 @@ function PainelDoConsultorio({ id, aoFechar, aoMudar }: {
                             </p>
                           )
                         )}
+                        </>}
                         <div className="flex items-end gap-2">
                           <div className="flex-1">
                             <label className="rotulo">Limite diário de envios</label>
