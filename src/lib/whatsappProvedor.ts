@@ -163,7 +163,7 @@ export function lerEvento(corpo: unknown): EventoWhatsapp {
 // Meta (API oficial do WhatsApp Cloud)
 // ---------------------------------------------------------------------------
 
-const GRAPH = 'https://graph.facebook.com/v23.0'
+const GRAPH = 'https://graph.facebook.com/v27.0'
 /** Códigos da Meta para "fora da janela de 24 h". */
 const FORA_DA_JANELA = new Set([131047, 131026])
 

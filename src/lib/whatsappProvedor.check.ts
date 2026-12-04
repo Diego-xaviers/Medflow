@@ -148,7 +148,7 @@ async function main() {
   falso(() => json({ messaging_product: 'whatsapp', contacts: [{ wa_id: '5592999990000' }], messages: [{ id: 'wamid.X' }] }))
   assert.deepEqual(await enviarTexto(meta, '(92) 99999-0000', 'oi'), { idProvedor: 'wamid.X' })
   const ultima = chamadas[chamadas.length - 1]
-  assert.equal(ultima.url, 'https://graph.facebook.com/v23.0/1234567890/messages')
+  assert.equal(ultima.url, 'https://graph.facebook.com/v27.0/1234567890/messages')
   assert.equal((ultima.init.headers as Record<string, string>).Authorization, 'Bearer TKM')
   assert.deepEqual(JSON.parse(String(ultima.init.body)), {
     messaging_product: 'whatsapp', recipient_type: 'individual', to: '5592999990000', type: 'text', text: { body: 'oi', preview_url: false },
