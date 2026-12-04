@@ -223,8 +223,9 @@ node -e "fetch('http://localhost:3000/api/cron/recepcao',{headers:{authorization
 
 ### WhatsApp por QR code (Evolution API) no Pro + IA
 
-O Pro + IA fala pela Evolution API, instalada na nossa VPS (sem mensalidade);
-o Ultra continua na Z-API. Uma instalação serve todas as clínicas: o Diop cria
+Pro + IA e Ultra falam pela Evolution API, instalada na nossa VPS (sem
+mensalidade). Clínica que ainda está conectada pela Z-API segue nela até
+desconectar; depois volta pelo QR da Evolution. Uma instalação serve todas as clínicas: o Diop cria
 a instância de cada uma sozinho e a clínica só lê o QR em Assistente IA. O
 WhatsApp do celular continua funcionando. Variáveis no app do Diop:
 
@@ -232,8 +233,8 @@ WhatsApp do celular continua funcionando. Variáveis no app do Diop:
 - `EVOLUTION_API_KEY`: o mesmo valor de `AUTHENTICATION_API_KEY` da Evolution.
 
 O webhook de cada clínica (`/api/webhooks/evolution/<segredo>`) é ligado na
-criação da instância. Para voltar o Pro + IA para a Meta, troque o retorno de
-`provedorDoPlano` em `src/lib/planos.ts`.
+criação da instância. Para trocar de provedor, mude o retorno de `provedorDoPlano` em
+`src/lib/planos.ts`.
 
 ### WhatsApp oficial (Meta)
 

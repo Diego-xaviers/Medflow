@@ -566,9 +566,10 @@ export async function enviadasHoje(consultorioId: string, fuso: string, agora = 
 
 /** O WhatsApp da clínica como a tela vê: nunca o token nem o id da instância. */
 export async function dadosWhatsapp(consultorioId: string) {
-  // Pro + IA que já estava na fila de configuração manual passa para a Evolution (QR na hora).
-  const antes = await prisma.consultorio.findUniqueOrThrow({ where: { id: consultorioId }, select: { plano: true, whatsappStatus: true } })
-  if (antes.whatsappStatus === 'EM_CONFIGURACAO' && provedorDoPlano(antes.plano as PlanoNome) === 'EVOLUTION') await aoVirarUltraPago(consultorioId)
+  // Quem estava na fila de configuração manual, ou caiu da Z-API/Meta, passa para a Evolution (QR na hora).
+  const antes = await prisma.consultorio.findUniqueOrThrow({ where: { id: consultorioId }, select: { plano: true, whatsappStatus: true, whatsappProvedor: true } })
+  const migrar = antes.whatsappStatus === 'EM_CONFIGURACAO' || (antes.whatsappStatus === 'DESCONECTADO' && antes.whatsappProvedor !== 'EVOLUTION')
+  if (migrar && provedorDoPlano(antes.plano as PlanoNome) === 'EVOLUTION') await aoVirarUltraPago(consultorioId)
   const c = await prisma.consultorio.findUniqueOrThrow({
     where: { id: consultorioId },
     select: {

@@ -131,8 +131,11 @@ export const LEADS_RECEPCAO_MES: Record<PlanoNome, number> = {
 /** Respostas da IA numa conversa de recepção; depois disso a equipe assume. */
 export const RESPOSTAS_IA_POR_LEAD = 30
 
-/** Pro + IA fala pela Evolution (QR code, sem mensalidade); o Ultra, pela Z-API. 'META' fica pronta para a coexistência. */
-export const provedorDoPlano = (plano: PlanoNome): 'META' | 'ZAPI' | 'EVOLUTION' => (plano === 'PRO_IA' ? 'EVOLUTION' : 'ZAPI')
+/**
+ * Todo plano com IA fala pela Evolution (QR code, sem mensalidade). Z-API: só quem já estava
+ * conectado, até desconectar. 'META' fica pronta para a coexistência.
+ */
+export const provedorDoPlano = (_plano: PlanoNome): 'META' | 'ZAPI' | 'EVOLUTION' => 'EVOLUTION'
 
 /** Follow-up de quem parou de responder: só no Ultra. O Pro + IA só responde. */
 export const temFollowupRecepcao = (plano: PlanoNome) => plano === 'ULTRA'

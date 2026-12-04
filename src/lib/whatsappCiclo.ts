@@ -15,7 +15,14 @@ export async function aoVirarUltraPago(consultorioId: string): Promise<void> {
   const atual = await prisma.consultorio.findUnique({ where: { id: consultorioId }, select: { plano: true } })
   if (atual && temIA(atual.plano as PlanoNome) && provedorDoPlano(atual.plano as PlanoNome) === 'EVOLUTION') {
     const { count } = await prisma.consultorio.updateMany({
-      where: { id: consultorioId, whatsappStatus: { in: ['SEM_INSTANCIA', 'EM_CONFIGURACAO'] } },
+      where: {
+        id: consultorioId,
+        OR: [
+          { whatsappStatus: { in: ['SEM_INSTANCIA', 'EM_CONFIGURACAO'] } },
+          // Z-API ou Meta que caiu: volta pelo QR da Evolution (quem segue conectado não é mexido).
+          { whatsappStatus: 'DESCONECTADO', whatsappProvedor: { not: 'EVOLUTION' } },
+        ],
+      },
       // Limpa credenciais de outro provedor (ex.: veio do Ultra, a Z-API guarda id/token): a instância nova nasce no QR.
       data: {
         whatsappStatus: 'DESCONECTADO', whatsappProvedor: 'EVOLUTION', whatsappConfiguracaoDesde: null,
