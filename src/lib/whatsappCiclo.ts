@@ -121,6 +121,9 @@ export async function salvarInstancia(
 
 /** Meta: sem QR. Confere as credenciais na hora e já deixa conectado. */
 async function salvarNumeroMeta(consultorioId: string, phoneNumberId: string, token: string, wabaId: string) {
+  // Colado da Meta ou do chat vem com espaço/crase/caractere invisível; ID da Meta é só dígito.
+  phoneNumberId = phoneNumberId.replace(/\D/g, '')
+  wabaId = wabaId.replace(/\D/g, '')
   if (!/^\d+$/.test(phoneNumberId) || !/^\d+$/.test(wabaId)) {
     throw new ErroDeNegocio('Informe o ID do número e o ID da conta do WhatsApp Business (só números).')
   }
