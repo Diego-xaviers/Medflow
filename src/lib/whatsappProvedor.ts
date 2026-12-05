@@ -285,7 +285,8 @@ export function lerEventosMeta(corpo: unknown): { phoneNumberId: string; evento:
 /** Sem `chave`, usa a global (EVOLUTION_API_KEY): só ela cria e apaga instâncias. */
 async function evolution(metodo: 'GET' | 'POST' | 'DELETE', caminho: string, corpo?: unknown, chave?: string): Promise<unknown> {
   const base = process.env.EVOLUTION_URL?.trim().replace(/\/+$/, '')
-  const apikey = chave || process.env.EVOLUTION_API_KEY
+  // Colada no painel pode vir com espaço ou aspas: a Evolution responde 401.
+  const apikey = chave || process.env.EVOLUTION_API_KEY?.trim().replace(/^['"]|['"]$/g, '')
   if (!base || !apikey) falhou('EVOLUTION_URL ou EVOLUTION_API_KEY ausente')
   let res: Response
   try {
