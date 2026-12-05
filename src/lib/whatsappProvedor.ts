@@ -339,10 +339,15 @@ export function lerEventoEvolution(corpo: unknown): EventoWhatsapp {
 
   if (c.event !== 'messages.upsert') return ignorar
   const chave = objeto(dados.key)
-  const jid = chave?.remoteJid
   const id = chave?.id
+  // Contato em @lid (endereçamento novo do WhatsApp): o número vem em remoteJidAlt (Baileys 7) ou senderPn (antes).
+  const principal = chave?.remoteJid
+  const jid = (typeof principal === 'string' && principal.endsWith('@lid')
+    ? [chave?.remoteJidAlt, chave?.senderPn, dados.senderPn]
+    : [principal]
+  ).find((j): j is string => typeof j === 'string' && j.endsWith('@s.whatsapp.net'))
   // Só conversa individual com número de telefone: grupo, status, canal e @lid sem número ficam de fora.
-  if (typeof jid !== 'string' || !jid.endsWith('@s.whatsapp.net') || typeof id !== 'string' || !id) return ignorar
+  if (!jid || typeof id !== 'string' || !id) return ignorar
   const telefone = jid.split('@')[0].replace(/\D/g, '')
   if (!telefone) return ignorar
 
