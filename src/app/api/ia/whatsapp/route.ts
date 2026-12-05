@@ -8,7 +8,7 @@ import { instanciaDo } from '@/lib/conversasServidor'
 import { buscarQrCode, desconectar, estaConectado, type Instancia } from '@/lib/whatsappProvedor'
 import { garantirInstanciaEvolution } from '@/lib/whatsappCiclo'
 import { TEXTO_POS_VENDA } from '@/lib/whatsappRegras'
-import { temRecurso } from '@/lib/planos'
+import { provedorDoPlano, temRecurso } from '@/lib/planos'
 import { exigirAssistente } from '../acesso'
 
 /** Depois de a clínica pedir para desconectar, o GET não volta a marcar conectado por este tempo. */
@@ -77,10 +77,11 @@ export async function PATCH(req: NextRequest) {
 
     if (dados.acao === 'desconectar') {
       const instancia = await instanciaDo(consultorioId)
-      if (instancia?.provedor === 'META') {
+      if (instancia?.provedor === 'META' && provedorDoPlano(plano) === 'META') {
         throw new ErroDeNegocio('O WhatsApp oficial é desligado pelo suporte do Diop. Para parar a IA, desligue o agente de recepção.')
       }
-      if (instancia) {
+      // Meta fora do plano: nada a chamar na Meta; DESCONECTADO leva a clínica ao QR da Evolution.
+      if (instancia && instancia.provedor !== 'META') {
         try {
           await desconectar(instancia)
         } catch (erro) {
