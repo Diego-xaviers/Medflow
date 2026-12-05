@@ -12,6 +12,8 @@ import { fetcher, enviar } from '@/lib/fetcher'
 import { FUSOS_BR, type Bloco } from '@/lib/agenda'
 import EditorExpediente from '@/components/EditorExpediente'
 import RecortadorDeImagem from '@/components/RecortadorDeImagem'
+import AbaWhatsapp from '@/components/configuracoes/AbaWhatsapp'
+import { temIA, type PlanoNome } from '@/lib/planos'
 
 const vazio = {
   nome: '', telefone: '', endereco: '',
@@ -22,6 +24,8 @@ const vazio = {
 export default function ConfiguracoesPage() {
   const { data: sessao, update } = useSession()
   const podeEditar = sessao?.user?.papel === 'DONO'
+  const comWhatsapp = temIA(sessao?.user?.plano as PlanoNome)
+  const [aba, setAba] = useState<'consultorio' | 'whatsapp'>('consultorio')
 
   const { data: consultorio, isLoading, mutate } = useSWR('/api/consultorio', fetcher)
 
@@ -71,7 +75,18 @@ export default function ConfiguracoesPage() {
         <p className="subtitulo mt-1">Dados do consultório e regras da agenda</p>
       </div>
 
-      {isLoading ? (
+      {comWhatsapp && (
+        <div role="tablist" className="mb-5 inline-flex gap-1 rounded-xl bg-neutro-100 dark:bg-neutro-900 p-1">
+          {([['consultorio', 'Consultório'], ['whatsapp', 'WhatsApp']] as const).map(([id, rotulo]) => (
+            <button key={id} type="button" role="tab" aria-selected={aba === id} onClick={() => setAba(id)}
+              className={`px-3.5 py-1.5 rounded-lg text-[13px] font-medium ${aba === id ? 'bg-white dark:bg-neutro-800 shadow-sm text-neutro-900 dark:text-neutro-100' : 'text-neutro-500'}`}>
+              {rotulo}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {comWhatsapp && aba === 'whatsapp' ? <AbaWhatsapp /> : isLoading ? (
         <div className="space-y-5">
           <div className="esqueleto h-[200px]" />
           <div className="esqueleto h-[260px]" />

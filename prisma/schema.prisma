@@ -107,21 +107,34 @@ model Consultorio {
 
   /// WhatsApp via Z-API (etapa 2): uma instância por consultório. O segredo
   /// vai na URL do webhook para identificar a clínica sem confiar no corpo.
-  whatsappStatus            StatusWhatsapp @default(SEM_INSTANCIA)
+  whatsappStatus            StatusWhatsapp   @default(SEM_INSTANCIA)
   /// ZAPI (Ultra), EVOLUTION (Pro + IA, na nossa VPS) ou META (API oficial). Na Meta, o id é o phone_number_id;
   /// na Evolution, o nome da instância.
   whatsappProvedor          ProvedorWhatsapp @default(ZAPI)
   whatsappInstanciaId       String?
   whatsappInstanciaToken    String?
-  whatsappSegredoWebhook    String?        @unique
+  whatsappSegredoWebhook    String?          @unique
   whatsappNumero            String?
   /// Quando o Ultra foi pago e a instância entrou na fila: a clínica tem a promessa de 24 h.
   whatsappConfiguracaoDesde DateTime?
   /// Pós-venda automático: só liga com autorização registrada de quem aceitou.
-  iaPosVendaLigada          Boolean        @default(false)
+  iaPosVendaLigada          Boolean          @default(false)
   iaPosVendaAutorizadaPorId String?
   iaPosVendaAutorizadaEm    DateTime?
-  limiteDiarioEnvios        Int            @default(20)
+  limiteDiarioEnvios        Int              @default(20)
+
+  /// Aba WhatsApp das Configurações.
+  /// Mensagem da equipe sai com o nome de quem escreveu, em negrito, no começo.
+  whatsappIdentificarAtendente Boolean  @default(false)
+  /// Resposta da equipe pausa a IA por 30 min em vez de assumir a conversa de vez.
+  iaPausaTemporaria            Boolean  @default(false)
+  /// Lead da recepção que volta a escrever depois de encerrada a conversa reabre com a IA.
+  recepcaoReabrirLead          Boolean  @default(false)
+  /// Modo teste: a IA de recepção só atende os números de teste.
+  whatsappModoTeste            Boolean  @default(false)
+  whatsappNumerosTeste         String[] @default([])
+  /// Também recebem no WhatsApp os avisos de agendamento e de conversa passada à equipe.
+  whatsappNumerosAviso         String[] @default([])
 
   @@map("consultorios")
 }
@@ -906,23 +919,23 @@ enum StatusContatoLote {
 }
 
 model LoteIA {
-  id               String        @id @default(cuid())
-  consultorioId    String
-  consultorio      Consultorio   @relation(fields: [consultorioId], references: [id], onDelete: Cascade)
-  tipo             TipoLoteIA
-  status           StatusLoteIA  @default(PROPOSTO)
-  ritmoDiario      Int           @default(20)
-  aprovadoPorId    String?
-  aprovadoEm       DateTime?
+  id                String        @id @default(cuid())
+  consultorioId     String
+  consultorio       Consultorio   @relation(fields: [consultorioId], references: [id], onDelete: Cascade)
+  tipo              TipoLoteIA
+  status            StatusLoteIA  @default(PROPOSTO)
+  ritmoDiario       Int           @default(20)
+  aprovadoPorId     String?
+  aprovadoEm        DateTime?
   /// Registro de quem autorizou o envio automático e o texto que aceitou.
-  iniciaEm         DateTime?
-  autorizadoPorId  String?
-  autorizadoEm     DateTime?
-  textoAutorizacao String?
+  iniciaEm          DateTime?
+  autorizadoPorId   String?
+  autorizadoEm      DateTime?
+  textoAutorizacao  String?
   /// Horário aceito pela clínica; lotes anteriores seguem seg–sex, das 8h às 18h.
   horarioAutorizado Json?
-  criadoEm         DateTime      @default(now())
-  contatos         ContatoLote[]
+  criadoEm          DateTime      @default(now())
+  contatos          ContatoLote[]
 
   @@index([consultorioId, status])
   @@map("lotes_ia")
@@ -1030,6 +1043,8 @@ model ConversaIA {
   /// Recepção: lembretes da consulta marcada pela IA já enviados.
   lembretesConsulta Int            @default(0)
   ultimaRespostaEm  DateTime?
+  /// Pausa temporária: a partir daqui a próxima mensagem do contato devolve a conversa à IA.
+  devolverIaEm      DateTime?
   criadoEm          DateTime       @default(now())
   atualizadoEm      DateTime       @updatedAt
   mensagens         MensagemIA[]

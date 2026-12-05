@@ -22,7 +22,7 @@ import { naoContatarMais } from './lotesServidor'
 import { equipeDoConsultorio, notificar } from './notificacoes'
 import { LEADS_RECEPCAO_MES, RESPOSTAS_IA_POR_LEAD, temFollowupRecepcao, temRecurso, type PlanoNome } from './planos'
 import { prisma } from './prisma'
-import { enviarNaConversa, gravarEEnviar, instanciaDo, passarParaEquipe } from './conversasServidor'
+import { avisarNoWhatsapp, enviarNaConversa, gravarEEnviar, instanciaDo, passarParaEquipe } from './conversasServidor'
 import { ErroForaDaJanela, telefoneE164, type EventoWhatsapp } from './whatsappProvedor'
 import { dentroDoHorario, doTelefone } from './whatsappRegras'
 
@@ -250,20 +250,27 @@ function inicioDoMes(fuso: string, agora: Date) {
  */
 export async function abrirConversaDeLead(consultorioId: string, ev: Recebida) {
   if (ev.deMim) return null
-  const c = await prisma.consultorio.findUniqueOrThrow({ where: { id: consultorioId }, select: { plano: true, fusoHorario: true } })
+  const c = await prisma.consultorio.findUniqueOrThrow({
+    where: { id: consultorioId },
+    select: { plano: true, fusoHorario: true, recepcaoReabrirLead: true, whatsappModoTeste: true, whatsappNumerosTeste: true },
+  })
   const plano = c.plano as PlanoNome
   if (!temRecurso(plano, 'iaRecepcao')) return null
+  // Modo teste: a IA só atende os números de teste; o resto fica com a equipe, como sem IA.
+  if (c.whatsappModoTeste && !doTelefone(c.whatsappNumerosTeste, (n) => n, ev.telefone).length) return null
   const agente = await carregarAgente(consultorioId, 'RECEPCAO')
   if (!agente.ativo || (await situacaoDaConta(consultorioId)).bloqueado) return null
 
   const pacientes = await prisma.paciente.findMany({
     where: { consultorioId, telefone: { not: null } },
-    select: { id: true, telefone: true, ativo: true, aceitaContato: true },
+    select: { id: true, telefone: true, ativo: true, aceitaContato: true, origemContato: true },
   })
   const doNumero = doTelefone(pacientes, (p) => p.telefone, ev.telefone)
   const palavras = agente.recepcao.palavrasEntrada
   const texto = ev.texto ? normalizar(ev.texto) : ''
-  const entrou = palavras.length ? palavras.some((p) => texto.includes(normalizar(p))) : doNumero.length === 0
+  // Lead que a própria recepção cadastrou e voltou a escrever: a IA reassume.
+  const voltou = c.recepcaoReabrirLead && doNumero.length > 0 && doNumero.every((p) => p.origemContato === ORIGEM_LEAD)
+  const entrou = voltou || (palavras.length ? palavras.some((p) => texto.includes(normalizar(p))) : doNumero.length === 0)
   if (!entrou || doNumero.some((p) => !p.aceitaContato)) return null
   const existente = doNumero.find((p) => p.ativo)
   if (doNumero.length > 0 && !existente) return null
@@ -452,6 +459,7 @@ async function marcar(
         descricao: `${textoQuando(vaga.dataHora, fuso)} com ${consulta.profissional.nome}${resumo ? ` · ${resumo.slice(0, 140)}` : ''}`,
         link: '/agenda',
       })
+      await avisarNoWhatsapp(consultorioId, `IA agendou ${paciente.nome}: ${textoQuando(vaga.dataHora, fuso)} com ${consulta.profissional.nome}`, '/agenda')
       return vaga.dataHora
     } catch (erro) {
       // Horário pego no meio do caminho (trava única da agenda): tenta o próximo profissional.

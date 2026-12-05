@@ -38,7 +38,7 @@ export function PATCH(req: NextRequest, { params }: Params) {
     const { count } = await prisma.conversaIA.updateMany({
       where: { id: params.id, consultorioId, status: { in: t.de },
         ...(acao === 'devolver' && { paciente: { aceitaContato: true, consultorioId } }) },
-      data: { status: t.para, motivoEquipe: acao === 'assumir' ? 'Assumida pela equipe' : null, prioridade: null },
+      data: { status: t.para, motivoEquipe: acao === 'assumir' ? 'Assumida pela equipe' : null, prioridade: null, devolverIaEm: null },
     })
     if (!count) throw new ErroDeNegocio('Esta conversa não permite essa ação. Atualize a lista.')
     registrarAuditoria({ consultorioId, usuarioId, entidade: 'ConversaIA', entidadeId: params.id, acao: 'CONVERSA_' + acao.toUpperCase() })

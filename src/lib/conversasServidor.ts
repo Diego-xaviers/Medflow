@@ -533,14 +533,56 @@ const SEM_TEXTO = '[áudio ou imagem]'
 async function avisarEquipe(consultorioId: string, titulo: string, prioridade: 'alta' | 'normal', agente: ConfigAgente, conversaId: string) {
   const equipe = await equipeDoConsultorio(consultorioId)
   const escolhido = agente.notificarUsuarioId
+  const link = `/conversas?id=${encodeURIComponent(conversaId)}`
   await notificar({
     usuarioIds: escolhido && equipe.includes(escolhido) ? [escolhido] : equipe,
     consultorioId,
     tipo: 'ASSISTENTE_IA',
     titulo,
     descricao: prioridade === 'alta' ? 'Prioridade alta. Responda na conversa.' : 'Responda na conversa.',
-    link: `/conversas?id=${encodeURIComponent(conversaId)}`,
+    link,
   })
+  await avisarNoWhatsapp(consultorioId, `${titulo}${prioridade === 'alta' ? ' (prioridade alta)' : ''}`, link)
+}
+
+/**
+ * Números de aviso das Configurações: recebem o aviso pelo próprio WhatsApp da clínica.
+ * Nunca lança: aviso que falha não pode travar a conversa.
+ */
+export async function avisarNoWhatsapp(consultorioId: string, titulo: string, link: string): Promise<void> {
+  try {
+    const c = await prisma.consultorio.findUniqueOrThrow({
+      where: { id: consultorioId }, select: { whatsappNumerosAviso: true, whatsappNumero: true, whatsappStatus: true },
+    })
+    if (!c.whatsappNumerosAviso.length || c.whatsappStatus !== 'CONECTADO') return
+    const instancia = await instanciaDo(consultorioId)
+    if (!instancia) return
+    const base = process.env.NEXTAUTH_URL?.trim().replace(/\/+$/, '') ?? ''
+    const texto = `*Aviso do Diop*\n${titulo}\n${base}/app${link}`
+    const proprio = telefoneE164(c.whatsappNumero)
+    for (const n of c.whatsappNumerosAviso) {
+      const numero = telefoneE164(n)
+      // A conta não manda mensagem para si mesma.
+      if (!numero || numero === proprio) continue
+      await enviarTexto(instancia, numero, texto).catch((e) => console.error('[whatsapp] aviso para número extra:', e))
+    }
+  } catch (e) {
+    console.error('[whatsapp] avisos no WhatsApp:', e)
+  }
+}
+
+export const PAUSA_IA_MS = 30 * 60_000
+
+/**
+ * A equipe escreveu (pelo Diop ou pelo celular): a conversa sai da IA. Com a pausa
+ * temporária ligada, a IA volta na próxima mensagem do contato depois de 30 min;
+ * conversa assumida à mão (sem prazo) continua da equipe.
+ */
+export async function equipeRespondeu(consultorioId: string, where: Prisma.ConversaIAWhereInput): Promise<void> {
+  const { iaPausaTemporaria } = await prisma.consultorio.findUniqueOrThrow({ where: { id: consultorioId }, select: { iaPausaTemporaria: true } })
+  const ate = iaPausaTemporaria ? new Date(Date.now() + PAUSA_IA_MS) : null
+  await prisma.conversaIA.updateMany({ where: { AND: [where, { consultorioId, status: 'ABERTA' }] }, data: { status: 'COM_EQUIPE', devolverIaEm: ate } })
+  await prisma.conversaIA.updateMany({ where: { AND: [where, { consultorioId, status: 'COM_EQUIPE', devolverIaEm: { not: null } }] }, data: { devolverIaEm: ate } })
 }
 
 /**
@@ -701,7 +743,7 @@ async function depoisDeGravar(
 
   // A equipe respondeu pelo celular da clínica: ela assume, sem aviso.
   if (ev.deMim) {
-    await equipeAssumeCalada()
+    await equipeRespondeu(consultorioId, { id: { in: doNumero } })
     await prisma.conversaIA.updateMany({ where: { id, consultorioId }, data: { atualizadoEm: agora } })
     return
   }
@@ -723,7 +765,12 @@ async function depoisDeGravar(
   }
   if (pediuParar(ev.texto)) return parar()
   if (!conversa.paciente.aceitaContato || !conversa.paciente.ativo) return
-  if (conversa.status === 'COM_EQUIPE' && doNumero.length === 1) return
+  // Pausa temporária vencida: a mensagem do contato devolve a conversa à IA.
+  const voltouParaIA = conversa.status === 'COM_EQUIPE' && (await prisma.conversaIA.updateMany({
+    where: { id, consultorioId, status: 'COM_EQUIPE', devolverIaEm: { lte: agora } },
+    data: { status: 'ABERTA', devolverIaEm: null, motivoEquipe: null, prioridade: null },
+  })).count > 0
+  if (conversa.status === 'COM_EQUIPE' && !voltouParaIA && doNumero.length === 1) return
 
   const consultorio = await prisma.consultorio.findUniqueOrThrow({
     where: { id: consultorioId },
