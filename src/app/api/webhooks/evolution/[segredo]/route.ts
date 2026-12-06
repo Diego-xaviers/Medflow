@@ -26,6 +26,10 @@ export async function POST(req: NextRequest, { params }: { params: { segredo: st
   if (corpo === undefined) return NextResponse.json({ ok: true, ignorado: true })
 
   const evento = lerEventoEvolution(corpo)
+  // Só metadados (nada de texto ou número): mostra nos logs se a Evolution está chegando e por que ignorou.
+  const c = corpo as { event?: unknown; data?: { key?: { remoteJid?: unknown } } } | null
+  const jid = c?.data?.key?.remoteJid
+  console.log('[webhook-evolution]', consultorio.id, c?.event, evento.tipo, typeof jid === 'string' ? jid.slice(jid.indexOf('@')) : '')
   try {
     await receberEvento(consultorio.id, evento)
   } catch (erro) {

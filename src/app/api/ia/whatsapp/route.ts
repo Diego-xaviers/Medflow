@@ -5,8 +5,8 @@ import { rota, ErroDeNegocio } from '@/lib/api'
 import { registrarAuditoria } from '@/lib/auditoria'
 import { dadosWhatsapp, montarPainel } from '@/lib/lotesServidor'
 import { instanciaDo } from '@/lib/conversasServidor'
-import { buscarQrCode, desconectar, estaConectado, type Instancia } from '@/lib/whatsappProvedor'
-import { garantirInstanciaEvolution } from '@/lib/whatsappCiclo'
+import { buscarQrCode, definirWebhookEvolution, desconectar, estaConectado, type Instancia } from '@/lib/whatsappProvedor'
+import { garantirInstanciaEvolution, urlDoWebhook } from '@/lib/whatsappCiclo'
 import { TEXTO_POS_VENDA } from '@/lib/whatsappRegras'
 import { provedorDoPlano, temRecurso } from '@/lib/planos'
 import { exigirAssistente } from '../acesso'
@@ -20,8 +20,14 @@ export async function GET() {
     const { consultorioId } = await exigirAssistente('/ia', true)
     const c = await prisma.consultorio.findUniqueOrThrow({
       where: { id: consultorioId },
-      select: { whatsappStatus: true, whatsappInstanciaId: true, whatsappInstanciaToken: true, whatsappProvedor: true },
+      select: { whatsappStatus: true, whatsappInstanciaId: true, whatsappInstanciaToken: true, whatsappProvedor: true, whatsappSegredoWebhook: true },
     })
+
+    // Evolution: a cada abertura da tela regrava o webhook, para mensagem nunca ir para URL velha.
+    const urlEvolution = c.whatsappProvedor === 'EVOLUTION' && c.whatsappInstanciaId ? urlDoWebhook(c.whatsappSegredoWebhook, 'EVOLUTION') : null
+    if (urlEvolution) {
+      await definirWebhookEvolution(c.whatsappInstanciaId!, urlEvolution).catch((e) => console.error('[whatsapp] regravar webhook:', e))
+    }
 
     let qrCode: string | null = null
     let erroConexao = false

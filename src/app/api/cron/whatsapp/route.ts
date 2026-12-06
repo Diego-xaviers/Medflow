@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { timingSafeEqual } from 'crypto'
 import { prisma } from '@/lib/prisma'
 import { rodadaDoConsultorio } from '@/lib/conversasServidor'
+import { definirWebhookEvolution } from '@/lib/whatsappProvedor'
+import { urlDoWebhook } from '@/lib/whatsappCiclo'
 
 /**
  * Cron de hora em hora (Schedule do Dokploy, ver README): uma rodada de envio por
@@ -27,7 +29,7 @@ export async function GET(req: NextRequest) {
   // Lista entre consultórios: o único `where` sem `consultorioId`, de propósito.
   const consultorios = await prisma.consultorio.findMany({
     where: { whatsappStatus: 'CONECTADO' },
-    select: { id: true },
+    select: { id: true, whatsappProvedor: true, whatsappInstanciaId: true, whatsappSegredoWebhook: true },
     orderBy: { id: 'asc' },
   })
 
@@ -35,6 +37,9 @@ export async function GET(req: NextRequest) {
   let enviadas = 0
   let erros = 0
   for (const c of consultorios) {
+    // Evolution: regrava o webhook de hora em hora, para mensagem nunca ir para URL velha.
+    const url = c.whatsappProvedor === 'EVOLUTION' && c.whatsappInstanciaId ? urlDoWebhook(c.whatsappSegredoWebhook, 'EVOLUTION') : null
+    if (url) await definirWebhookEvolution(c.whatsappInstanciaId!, url).catch((e) => console.error('[cron-whatsapp] webhook', c.id, e))
     try {
       const r = await rodadaDoConsultorio(c.id)
       enviadas += r.enviadas

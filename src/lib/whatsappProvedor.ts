@@ -24,6 +24,7 @@
  *   GET    instance/connect/{nome}      -> { base64, code } ou, já conectada, { instance: { state: 'open' } }
  *   GET    instance/connectionState/{nome} -> { instance: { state: 'open' | 'connecting' | 'close' } }
  *   POST   message/sendText/{nome}      { number, text } -> { key: { id } }
+ *   POST   webhook/set/{nome}           { webhook } -> regrava a URL e os eventos
  *   DELETE instance/logout/{nome} e instance/delete/{nome}
  * Rotas com {nome} aceitam a chave global ou o token da instância (o `hash`). Webhook por clínica,
  * com o segredo na URL; eventos `messages.upsert` e `connection.update`.
@@ -303,17 +304,25 @@ async function evolution(metodo: 'GET' | 'POST' | 'DELETE', caminho: string, cor
   return lerJson(res)
 }
 
+const webhookEvolution = (url: string) =>
+  ({ enabled: true, url, byEvents: false, base64: false, events: ['MESSAGES_UPSERT', 'CONNECTION_UPDATE'] })
+
 /** Cria a instância já com o webhook da clínica. Devolve o token dela (o `hash`). */
 export async function criarInstanciaEvolution(nome: string, urlWebhook: string): Promise<string> {
   const corpo = objeto(await evolution('POST', 'instance/create', {
     instanceName: nome,
     integration: 'WHATSAPP-BAILEYS',
     qrcode: false,
-    webhook: { enabled: true, url: urlWebhook, byEvents: false, base64: false, events: ['MESSAGES_UPSERT', 'CONNECTION_UPDATE'] },
+    webhook: webhookEvolution(urlWebhook),
   }))
   const hash = corpo?.hash
   if (typeof hash !== 'string' || !hash) falhou('evolution instance/create: resposta sem hash')
   return hash
+}
+
+/** Regrava o webhook da instância: conserta URL antiga (domínio trocado) ou evento desligado. */
+export async function definirWebhookEvolution(nome: string, urlWebhook: string): Promise<void> {
+  await evolution('POST', `webhook/set/${encodeURIComponent(nome)}`, { webhook: webhookEvolution(urlWebhook) })
 }
 
 /** Some com a instância na VPS (desconecta antes, se preciso). */
