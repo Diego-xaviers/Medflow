@@ -20,7 +20,7 @@ import { contemConteudoRestrito, primeiroNome } from './ia'
 import { chamar, type Turno } from './iaConversa'
 import { naoContatarMais } from './lotesServidor'
 import { equipeDoConsultorio, notificar } from './notificacoes'
-import { LEADS_RECEPCAO_MES, RESPOSTAS_IA_POR_LEAD, temFollowupRecepcao, temRecurso, type PlanoNome } from './planos'
+import { LEADS_RECEPCAO_MES, RESPOSTAS_IA_POR_LEAD, temFollowupRecepcao, temIA, temRecurso, type PlanoNome } from './planos'
 import { prisma } from './prisma'
 import { avisarNoWhatsapp, enviarNaConversa, gravarEEnviar, instanciaDo, passarParaEquipe } from './conversasServidor'
 import { ErroForaDaJanela, telefoneE164, type EventoWhatsapp } from './whatsappProvedor'
@@ -241,11 +241,15 @@ function inicioDoMes(fuso: string, agora: Date) {
   return instanteNoFuso(fuso, p.ano, p.mes, 1)
 }
 
+/** Conversa que a IA não atende: abre só para a equipe e fica fora do limite de leads. */
+export const MOTIVO_SEM_IA = 'Mensagem nova no WhatsApp'
+
 /**
- * Número sem conversa em andamento escreveu. Abre a conversa de recepção se o
- * plano tem a IA, o agente está ligado e a mensagem é de lead: com palavras de
- * entrada configuradas, só quem usar uma delas; sem palavras, só número que
- * não é paciente cadastrado. Devolve `null` (ignorar), `'REPETIR'` (outra
+ * Número sem conversa em andamento escreveu: abre a conversa para ela aparecer
+ * na caixa. A IA de recepção atende se o plano tem a IA, o agente está ligado
+ * e a mensagem é de lead: com palavras de entrada configuradas, só quem usar
+ * uma delas; sem palavras, só número que não é paciente cadastrado. Fora isso
+ * a conversa abre com a equipe. Devolve `null` (ignorar), `'REPETIR'` (outra
  * entrega abriu a conversa antes) ou a conversa com a mensagem gravada.
  */
 export async function abrirConversaDeLead(consultorioId: string, ev: Recebida) {
@@ -255,25 +259,28 @@ export async function abrirConversaDeLead(consultorioId: string, ev: Recebida) {
     select: { plano: true, fusoHorario: true, recepcaoReabrirLead: true, whatsappModoTeste: true, whatsappNumerosTeste: true },
   })
   const plano = c.plano as PlanoNome
-  if (!temRecurso(plano, 'iaRecepcao')) return null
-  // Modo teste: a IA só atende os números de teste; o resto fica com a equipe, como sem IA.
-  if (c.whatsappModoTeste && !doTelefone(c.whatsappNumerosTeste, (n) => n, ev.telefone).length) return null
-  const agente = await carregarAgente(consultorioId, 'RECEPCAO')
-  if (!agente.ativo || (await situacaoDaConta(consultorioId)).bloqueado) return null
+  // Sem IA no plano a caixa de conversas mostra só o exemplo.
+  if (!temIA(plano)) return null
 
   const pacientes = await prisma.paciente.findMany({
     where: { consultorioId, telefone: { not: null } },
     select: { id: true, telefone: true, ativo: true, aceitaContato: true, origemContato: true },
   })
   const doNumero = doTelefone(pacientes, (p) => p.telefone, ev.telefone)
-  const palavras = agente.recepcao.palavrasEntrada
-  const texto = ev.texto ? normalizar(ev.texto) : ''
-  // Lead que a própria recepção cadastrou e voltou a escrever: a IA reassume.
-  const voltou = c.recepcaoReabrirLead && doNumero.length > 0 && doNumero.every((p) => p.origemContato === ORIGEM_LEAD)
-  const entrou = voltou || (palavras.length ? palavras.some((p) => texto.includes(normalizar(p))) : doNumero.length === 0)
-  if (!entrou || doNumero.some((p) => !p.aceitaContato)) return null
-  const existente = doNumero.find((p) => p.ativo)
-  if (doNumero.length > 0 && !existente) return null
+  const iaAtende = await (async () => {
+    if (!temRecurso(plano, 'iaRecepcao')) return false
+    // Modo teste: a IA só atende os números de teste; o resto fica com a equipe.
+    if (c.whatsappModoTeste && !doTelefone(c.whatsappNumerosTeste, (n) => n, ev.telefone).length) return false
+    const agente = await carregarAgente(consultorioId, 'RECEPCAO')
+    if (!agente.ativo || (await situacaoDaConta(consultorioId)).bloqueado) return false
+    const palavras = agente.recepcao.palavrasEntrada
+    const texto = ev.texto ? normalizar(ev.texto) : ''
+    // Lead que a própria recepção cadastrou e voltou a escrever: a IA reassume.
+    const voltou = c.recepcaoReabrirLead && doNumero.length > 0 && doNumero.every((p) => p.origemContato === ORIGEM_LEAD)
+    const entrou = voltou || (palavras.length ? palavras.some((p) => texto.includes(normalizar(p))) : doNumero.length === 0)
+    return entrou && doNumero.every((p) => p.aceitaContato) && (doNumero.length === 0 || doNumero.some((p) => p.ativo))
+  })()
+  const existente = doNumero.find((p) => p.ativo) ?? doNumero[0]
 
   const agora = new Date()
   const teto = LEADS_RECEPCAO_MES[plano]
@@ -286,8 +293,11 @@ export async function abrirConversaDeLead(consultorioId: string, ev: Recebida) {
       })
       if (doTelefone(ativas, (a) => a.paciente.telefone, ev.telefone).length) return 'REPETIR' as const
 
-      const doMes = await tx.conversaIA.count({ where: { consultorioId, tipo: 'RECEPCAO', criadoEm: { gte: inicioDoMes(c.fusoHorario, agora) } } })
-      const estourou = doMes >= teto
+      // Conversa só da equipe não gasta lead (OR com null: NOT no Prisma descarta motivo nulo).
+      const estourou = iaAtende && (await tx.conversaIA.count({ where: {
+        consultorioId, tipo: 'RECEPCAO', criadoEm: { gte: inicioDoMes(c.fusoHorario, agora) },
+        OR: [{ motivoEquipe: null }, { motivoEquipe: { not: MOTIVO_SEM_IA } }],
+      } })) >= teto
       const pacienteId = existente?.id ?? (await tx.paciente.create({
         data: { consultorioId, nome: ev.nome || `Lead WhatsApp ${ev.telefone.slice(-4)}`, telefone: ev.telefone, origemContato: ORIGEM_LEAD },
         select: { id: true },
@@ -295,7 +305,8 @@ export async function abrirConversaDeLead(consultorioId: string, ev: Recebida) {
       const conversa = await tx.conversaIA.create({
         data: {
           consultorioId, pacienteId, tipo: 'RECEPCAO',
-          status: estourou ? 'COM_EQUIPE' : 'ABERTA',
+          status: iaAtende && !estourou ? 'ABERTA' : 'COM_EQUIPE',
+          ...(!iaAtende && { motivoEquipe: MOTIVO_SEM_IA, prioridade: 'normal' }),
           ...(estourou && { motivoEquipe: `Limite de ${teto} leads do plano neste mês`, prioridade: 'normal' }),
           ultimaRespostaEm: agora,
         },
@@ -305,12 +316,12 @@ export async function abrirConversaDeLead(consultorioId: string, ev: Recebida) {
         data: { conversaId: conversa.id, consultorioId, direcao: 'ENTRADA', autor: 'PACIENTE', texto: ev.texto ?? '[áudio ou imagem]', idProvedor: ev.idProvedor },
         select: { id: true, criadoEm: true },
       })
-      return { conversa, gravada, estourou }
+      return { conversa, gravada, estourou, semIA: !iaAtende }
     }).then(async (r) => {
-      if (r !== 'REPETIR' && r.estourou) {
+      if (r !== 'REPETIR' && (r.estourou || r.semIA)) {
         await notificar({
           usuarioIds: await equipeDoConsultorio(consultorioId), consultorioId, tipo: 'ASSISTENTE_IA',
-          titulo: `Lead novo no WhatsApp (limite de leads da IA do mês atingido)`,
+          titulo: r.semIA ? `Mensagem nova de ${r.conversa.paciente.nome} no WhatsApp` : `Lead novo no WhatsApp (limite de leads da IA do mês atingido)`,
           descricao: 'Responda na conversa.', link: `/conversas?id=${encodeURIComponent(r.conversa.id)}`,
         })
       }

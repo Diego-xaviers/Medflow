@@ -665,7 +665,7 @@ export async function receberEvento(consultorioId: string, ev: EventoWhatsapp): 
     // Número sem conversa: pode ser lead de anúncio para a IA de recepção.
     const lead = await abrirConversaDeLead(consultorioId, ev)
     if (lead === 'REPETIR') return receberEvento(consultorioId, ev)
-    if (!lead || lead.estourou) return
+    if (!lead || lead.estourou || lead.semIA) return
     try {
       await depoisDeGravar(consultorioId, lead.conversa, [lead.conversa.id], ev, lead.gravada, new Date())
     } catch (erro) {
