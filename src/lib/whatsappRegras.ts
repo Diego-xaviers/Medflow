@@ -268,6 +268,13 @@ export function iaAtendeLead(a: {
   return entrou && pacientes.every((p) => p.aceitaContato) && (pacientes.length === 0 || pacientes.some((p) => p.ativo))
 }
 
+/** Link da foto do WhatsApp expira: renovado depois disso. */
+export const FOTO_VALIDA_MS = 24 * 3600_000
+
+export function fotoVencida(fotoEm: Date | null, agora: Date): boolean {
+  return !fotoEm || agora.getTime() - fotoEm.getTime() > FOTO_VALIDA_MS
+}
+
 export const ECO_MS = 5 * 60_000
 
 /**

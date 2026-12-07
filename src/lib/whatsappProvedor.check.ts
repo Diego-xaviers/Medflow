@@ -9,6 +9,7 @@
 
 import assert from 'node:assert/strict'
 import {
+  buscarFoto,
   buscarQrCode,
   desconectar,
   enviarTexto,
@@ -217,6 +218,25 @@ async function main() {
   assert.equal(lerEventoEvolution({ event: 'connection.update', data: { state: 'connecting' } }).tipo, 'IGNORAR')
   assert.equal(lerEventoEvolution({ event: 'qrcode.updated', data: {} }).tipo, 'IGNORAR')
   assert.equal(lerEventoEvolution(null).tipo, 'IGNORAR')
+
+  // Foto do contato
+  process.env.EVOLUTION_URL = 'https://wa.teste'
+  process.env.EVOLUTION_API_KEY = 'global'
+  const evo = { id: 'inst', token: 't', provedor: 'EVOLUTION' as const }
+  falso(() => json({ wuid: '5566999990000@s.whatsapp.net', profilePictureUrl: 'https://pps/x.jpg' }))
+  assert.equal(await buscarFoto(evo, '(66) 99999-0000'), 'https://pps/x.jpg')
+  assert.match(chamadas[chamadas.length - 1].url, /\/chat\/fetchProfilePictureUrl\/inst$/)
+  assert.deepEqual(JSON.parse(String(chamadas[chamadas.length - 1].init.body)), { number: '5566999990000' })
+  falso(() => json({ wuid: '5566999990000@s.whatsapp.net', profilePictureUrl: null }))
+  assert.equal(await buscarFoto(evo, '66999990000'), null, 'foto escondida')
+  falso(() => json({ link: 'https://z/x.jpg' }))
+  assert.equal(await buscarFoto(inst, '66999990000'), 'https://z/x.jpg')
+  assert.match(chamadas[chamadas.length - 1].url, /\/profile-picture\?phone=5566999990000$/)
+  falso(() => json([{ link: 'https://z/x.jpg' }]))
+  assert.equal(await buscarFoto(inst, '66999990000'), 'https://z/x.jpg', 'Z-API em lista')
+  const antes = chamadas.length
+  assert.equal(await buscarFoto(meta, '66999990000'), null, 'Meta não tem foto')
+  assert.equal(chamadas.length, antes, 'Meta nem chama')
 
   console.log('whatsappProvedor: todos os checks passaram')
 }

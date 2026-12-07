@@ -143,6 +143,21 @@ export async function buscarQrCode(i: Instancia): Promise<string | null> {
   return valor.startsWith('data:') ? valor : `data:image/png;base64,${valor}`
 }
 
+/** Link da foto de perfil do contato; `null` sem foto, foto escondida ou Meta (que não fornece). */
+export async function buscarFoto(i: Instancia, telefone: string): Promise<string | null> {
+  const phone = telefoneE164(telefone)
+  if (!phone || i.provedor === 'META') return null
+  let corpo: Record<string, unknown> | null
+  if (i.provedor === 'EVOLUTION') {
+    corpo = objeto(await evolution('POST', `chat/fetchProfilePictureUrl/${encodeURIComponent(i.id)}`, { number: phone }, i.token))
+  } else {
+    const z = await lerJson(await chamar(i, 'GET', `profile-picture?phone=${phone}`))
+    corpo = objeto(Array.isArray(z) ? z[0] : z)
+  }
+  const url = corpo?.profilePictureUrl ?? corpo?.link
+  return typeof url === 'string' && url.startsWith('https://') ? url : null
+}
+
 export async function estaConectado(i: Instancia): Promise<{ conectado: boolean; numero: string | null }> {
   if (i.provedor === 'EVOLUTION') {
     const corpo = objeto(await evolution('GET', `instance/connectionState/${encodeURIComponent(i.id)}`, undefined, i.token))

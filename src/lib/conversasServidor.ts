@@ -18,7 +18,7 @@ import { primeiroNome } from './ia'
 import { escreverAberturaPosVenda, responderConversa, textoLembrete, type Turno } from './iaConversa'
 import { comTrava, enviadasHoje, escreverPendentes, liberarHoje, naoContatarMais } from './lotesServidor'
 import { equipeDoConsultorio, notificar } from './notificacoes'
-import { enviarTexto, telefoneE164, type EventoWhatsapp, type Instancia } from './whatsappProvedor'
+import { buscarFoto, enviarTexto, telefoneE164, type EventoWhatsapp, type Instancia } from './whatsappProvedor'
 import {
   acaoDaResposta,
   cotaDoDia,
@@ -28,6 +28,7 @@ import {
   ECO_MS,
   ehEcoNosso,
   entraNoPosVenda,
+  fotoVencida,
   enviosDaRodada,
   espacar,
   horarioDoLote,
@@ -59,6 +60,21 @@ export async function instanciaDo(consultorioId: string): Promise<Instancia | nu
   })
   if (!c?.whatsappInstanciaId || !c.whatsappInstanciaToken) return null
   return { id: c.whatsappInstanciaId, token: c.whatsappInstanciaToken, provedor: c.whatsappProvedor }
+}
+
+const FOTOS_POR_VEZ = 10
+
+/** Busca no WhatsApp as fotos vencidas; falha de um contato não grava nada para ele e tenta de novo depois. */
+export async function renovarFotos(consultorioId: string, pacientes: { id: string; telefone: string | null; fotoEm: Date | null }[]): Promise<void> {
+  const agora = new Date()
+  const vencidos = pacientes.filter((p) => p.telefone && fotoVencida(p.fotoEm, agora)).slice(0, FOTOS_POR_VEZ)
+  if (!vencidos.length) return
+  const instancia = await instanciaDo(consultorioId)
+  if (!instancia) return
+  await Promise.allSettled(vencidos.map(async (p) => {
+    const fotoUrl = await buscarFoto(instancia, p.telefone!)
+    await prisma.paciente.updateMany({ where: { id: p.id, consultorioId }, data: { fotoUrl, fotoEm: agora } })
+  }))
 }
 
 /**

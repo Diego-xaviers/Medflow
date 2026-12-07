@@ -14,6 +14,7 @@ import {
   horarioDoLote,
   pediuParar,
   iaAtendeLead,
+  fotoVencida,
   ORIGEM_LEAD,
   doTelefone,
   ehEcoNosso,
@@ -250,6 +251,15 @@ assert.equal(aindaNaFila('AGUARDANDO', null), false)
   assert.equal(lead('oi', [p({ origemContato: ORIGEM_LEAD })], [], false), false, 'sem reabrir lead, cadastrado é da equipe')
   assert.equal(lead('oi', [p({ origemContato: 'WhatsApp' })], [], true), false, 'contato que só a equipe atendeu não vira lead')
   assert.equal(lead(null, []), true, 'áudio ou imagem de número novo')
+}
+
+// Foto do contato renovada a cada 24 h
+{
+  const agora = new Date('2026-12-07T12:00:00Z')
+  const horasAtras = (h: number) => new Date(agora.getTime() - h * 3600_000)
+  assert.equal(fotoVencida(null, agora), true, 'nunca buscada')
+  assert.equal(fotoVencida(horasAtras(23), agora), false)
+  assert.equal(fotoVencida(horasAtras(25), agora), true)
 }
 
 console.log('whatsapp: todos os checks passaram')

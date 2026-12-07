@@ -26,15 +26,15 @@ export function mascararTelefone(telefone: string | null) {
 export type Mensagem = { id: string; autor: AutorMensagemIA; texto: string; em: string; autorNome?: string }
 export type ResumoConversa = {
   id: string; primeiroNome: string; telefoneMascarado: string; tipo: TipoConversa; status: StatusConversa
-  ultimaMensagem: Mensagem | null; aguardandoEquipe: boolean; prioridade: string | null
+  ultimaMensagem: Mensagem | null; aguardandoEquipe: boolean; prioridade: string | null; foto: string | null
 }
 export type Lista = { liberado: boolean; itens: ResumoConversa[]; contadores: Record<Aba, number> }
-export type Detalhe = Pick<ResumoConversa, 'id' | 'primeiroNome' | 'tipo' | 'status'> & {
+export type Detalhe = Pick<ResumoConversa, 'id' | 'primeiroNome' | 'tipo' | 'status' | 'foto'> & {
   telefone: string | null; aceitaContato: boolean; iaElegivel: boolean; conectado: boolean; motivoEquipe: string | null; mensagens: Mensagem[]
 }
 
 export const exemploConversa: Detalhe = {
-  id: 'exemplo', primeiroNome: 'Ana', tipo: 'RECUPERACAO', status: 'COM_EQUIPE', telefone: '(11) 90000-0000',
+  id: 'exemplo', primeiroNome: 'Ana', tipo: 'RECUPERACAO', status: 'COM_EQUIPE', foto: null, telefone: '(11) 90000-0000',
   aceitaContato: true, iaElegivel: true, conectado: false, motivoEquipe: 'Quer marcar',
   mensagens: [
     { id: '1', autor: 'IA', texto: 'Ana, gostaria que a equipe entrasse em contato para agendar seu retorno?', em: '2026-11-20T13:00:00Z' },
@@ -49,7 +49,7 @@ export function listaExemplo(aba: Aba, busca: string): Lista {
     (digitos.length > 0 && (c.telefone ?? '').replace(/\D/g, '').includes(digitos))
   return { liberado: false, contadores: { todas: corresponde ? 1 : 0, ia: 0, equipe: corresponde ? 1 : 0, resolvidas: 0 },
     itens: corresponde && (aba === 'todas' || aba === 'equipe') ? [{
-      id: c.id, primeiroNome: c.primeiroNome, tipo: c.tipo, status: c.status, telefoneMascarado: mascararTelefone(c.telefone),
+      id: c.id, primeiroNome: c.primeiroNome, tipo: c.tipo, status: c.status, foto: c.foto, telefoneMascarado: mascararTelefone(c.telefone),
       ultimaMensagem: c.mensagens[1], aguardandoEquipe: true, prioridade: 'normal',
     }] : [],
   }

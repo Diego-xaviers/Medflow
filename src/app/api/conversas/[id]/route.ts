@@ -15,7 +15,7 @@ export function GET(_req: NextRequest, { params }: Params) {
     const c = await prisma.conversaIA.findFirst({
       where: { id: params.id, consultorioId },
       select: { id: true, tipo: true, status: true, motivoEquipe: true, iaElegivel: true,
-        paciente: { select: { nome: true, telefone: true, aceitaContato: true } },
+        paciente: { select: { nome: true, telefone: true, aceitaContato: true, fotoUrl: true } },
         consultorio: { select: { whatsappStatus: true } },
         mensagens: { where: { consultorioId }, orderBy: [{ criadoEm: 'asc' }, { id: 'asc' }],
           select: { id: true, autor: true, texto: true, criadoEm: true, autorUsuarioId: true } } },
@@ -24,7 +24,7 @@ export function GET(_req: NextRequest, { params }: Params) {
     const ids = [...new Set(c.mensagens.flatMap(m => m.autorUsuarioId ? [m.autorUsuarioId] : []))]
     const usuarios = ids.length ? await prisma.usuario.findMany({ where: { id: { in: ids }, consultorioId }, select: { id: true, nome: true } }) : []
     const nomes = new Map(usuarios.map(u => [u.id, u.nome]))
-    return { id: c.id, tipo: c.tipo, status: c.status, motivoEquipe: c.motivoEquipe, primeiroNome: primeiroNome(c.paciente.nome),
+    return { id: c.id, tipo: c.tipo, status: c.status, motivoEquipe: c.motivoEquipe, primeiroNome: primeiroNome(c.paciente.nome), foto: c.paciente.fotoUrl,
       telefone: c.paciente.telefone, aceitaContato: c.paciente.aceitaContato, iaElegivel: c.iaElegivel, conectado: c.consultorio.whatsappStatus === 'CONECTADO',
       mensagens: c.mensagens.map(m => ({ id: m.id, autor: m.autor, texto: m.texto, em: m.criadoEm, autorNome: m.autorUsuarioId ? nomes.get(m.autorUsuarioId) : undefined })) }
   })

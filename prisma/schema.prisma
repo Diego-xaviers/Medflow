@@ -218,6 +218,9 @@ model Usuario {
 
 model Paciente {
   id             String    @id @default(cuid())
+  /// Foto de perfil do WhatsApp e quando foi buscada (o link expira).
+  fotoUrl        String?
+  fotoEm         DateTime?
   nome           String
   email          String?
   telefone       String?

@@ -57,7 +57,7 @@ function Caixa() {
         <div className="max-h-[60vh] overflow-y-auto">{lista.data?.itens.map(c =>
           <button key={c.id} onClick={() => selecionar(c.id)} aria-pressed={c.id === id}
             className={`flex w-full gap-3 px-4 py-3 border-t border-neutro-200 dark:border-neutro-800 text-left ${c.id === id ? 'bg-brand-50 dark:bg-brand-950/40' : ''}`}>
-            <span className="shrink-0 rounded-full w-9 h-9 grid place-items-center bg-brand-100 text-brand-800">{c.primeiroNome[0]}</span>
+            <Avatar key={c.foto} nome={c.primeiroNome} foto={c.foto} tamanho={36} />
             <span className="min-w-0 flex-1"><span className="flex justify-between items-baseline"><strong>{c.primeiroNome}</strong>
               <small>{c.ultimaMensagem && hora(c.ultimaMensagem.em)}</small></span>
               <span className="block text-xs text-neutro-500">{c.telefoneMascarado} · {FUNCAO[c.tipo]}</span>
@@ -74,6 +74,16 @@ function Caixa() {
       </section>
     </div>
   </main>
+}
+
+/** Foto do WhatsApp; sem foto ou com link expirado, a inicial. */
+function Avatar({ nome, foto, tamanho }: { nome: string; foto: string | null; tamanho: number }) {
+  const [quebrou, setQuebrou] = useState(false)
+  const estilo = { width: tamanho, height: tamanho }
+  if (foto && !quebrou) {
+    return <img src={foto} alt="" style={estilo} className="shrink-0 rounded-full object-cover" referrerPolicy="no-referrer" onError={() => setQuebrou(true)} />
+  }
+  return <span aria-hidden style={estilo} className="shrink-0 rounded-full grid place-items-center bg-brand-100 text-brand-800">{nome[0]}</span>
 }
 
 function Atendimento({ c, previa, atualizar }: { c: Detalhe; previa: boolean; atualizar: () => Promise<void> }) {
@@ -103,7 +113,8 @@ function Atendimento({ c, previa, atualizar }: { c: Detalhe; previa: boolean; at
   }
   const podeEscrever = !previa && c.conectado && c.aceitaContato && ['ABERTA', 'COM_EQUIPE'].includes(c.status)
   return <div className="flex flex-col h-full gap-4">
-    <header><h2 className="titulo-secao">{c.primeiroNome}</h2><p className="subtitulo">{c.telefone} · {FUNCAO[c.tipo]} · {ESTADOS[c.status]}</p>
+    <header><div className="flex items-center gap-3"><Avatar key={c.foto} nome={c.primeiroNome} foto={c.foto} tamanho={40} />
+      <div className="min-w-0"><h2 className="titulo-secao">{c.primeiroNome}</h2><p className="subtitulo">{c.telefone} · {FUNCAO[c.tipo]} · {ESTADOS[c.status]}</p></div></div>
       <div className="flex flex-wrap gap-2 mt-2">{ACOES.filter(a => TRANSICOES[a].de.includes(c.status)).map(a =>
         <button key={a} disabled={ocupado || previa || (a === 'devolver' && (!c.aceitaContato || !c.iaElegivel))} className="btn-suave text-xs" onClick={() => executar(a)}>{ROTULOS[a]}</button>)}</div>
     </header>

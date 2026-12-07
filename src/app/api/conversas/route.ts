@@ -7,6 +7,7 @@ import { exigirTela } from '@/lib/tenant'
 import { temIA } from '@/lib/planos'
 import { primeiroNome } from '@/lib/ia'
 import { GRUPOS, listaExemplo, mascararTelefone } from '@/lib/caixaConversas'
+import { renovarFotos } from '@/lib/conversasServidor'
 
 export function GET(req: NextRequest) {
   return rota(async () => {
@@ -24,12 +25,13 @@ export function GET(req: NextRequest) {
       prisma.conversaIA.findMany({
         where: { ...where, ...(aba !== 'todas' && { status: { in: GRUPOS[aba] } }) },
         take: 100, orderBy: [{ atualizadoEm: 'desc' }, { id: 'desc' }],
-        select: { id: true, status: true, tipo: true, prioridade: true, paciente: { select: { nome: true, telefone: true } },
+        select: { id: true, status: true, tipo: true, prioridade: true, paciente: { select: { id: true, nome: true, telefone: true, fotoUrl: true, fotoEm: true } },
           mensagens: { where: { consultorioId }, orderBy: [{ criadoEm: 'desc' }, { id: 'desc' }], take: 1,
             select: { id: true, autor: true, texto: true, criadoEm: true } } },
       }),
       prisma.conversaIA.groupBy({ by: ['status'], where, _count: true }),
     ])
+    void renovarFotos(consultorioId, conversas.map((c) => c.paciente)).catch((e) => console.error('[conversas] fotos', e))
     const contadores = { todas: 0, ia: 0, equipe: 0, resolvidas: 0 }
     for (const { status, _count } of grupos) {
       const grupo = GRUPOS.ia.includes(status) ? 'ia' : status === 'COM_EQUIPE' ? 'equipe' : 'resolvidas'
@@ -37,7 +39,7 @@ export function GET(req: NextRequest) {
       contadores.todas += _count
     }
     return { liberado: true, contadores, itens: conversas.map(({ paciente, mensagens: [m], ...c }) => ({
-      ...c, primeiroNome: primeiroNome(paciente.nome), telefoneMascarado: mascararTelefone(paciente.telefone),
+      ...c, primeiroNome: primeiroNome(paciente.nome), foto: paciente.fotoUrl, telefoneMascarado: mascararTelefone(paciente.telefone),
       aguardandoEquipe: c.status === 'COM_EQUIPE', ultimaMensagem: m ? { id: m.id, autor: m.autor, texto: m.texto.slice(0, 120), em: m.criadoEm } : null,
     })) }
   })
