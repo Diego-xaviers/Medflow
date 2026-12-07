@@ -349,10 +349,11 @@ export function lerEventoEvolution(corpo: unknown): EventoWhatsapp {
   if (c.event !== 'messages.upsert') return ignorar
   const chave = objeto(dados.key)
   const id = chave?.id
-  // Contato em @lid (endereçamento novo do WhatsApp): o número vem em remoteJidAlt (Baileys 7) ou senderPn (antes).
+  // Contato em @lid (endereçamento novo do WhatsApp): o número vem em remoteJidAlt (Baileys 7),
+  // participantAlt (Evolution 2.3.7) ou senderPn (antes).
   const principal = chave?.remoteJid
   const jid = (typeof principal === 'string' && principal.endsWith('@lid')
-    ? [chave?.remoteJidAlt, chave?.senderPn, dados.senderPn]
+    ? [chave?.remoteJidAlt, chave?.participantAlt, chave?.senderPn, dados.senderPn]
     : [principal]
   ).find((j): j is string => typeof j === 'string' && j.endsWith('@s.whatsapp.net'))
   // Só conversa individual com número de telefone: grupo, status, canal e @lid sem número ficam de fora.

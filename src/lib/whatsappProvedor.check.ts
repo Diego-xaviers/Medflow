@@ -209,6 +209,8 @@ async function main() {
   }
   assert.equal((lerEventoEvolution(upsert({ remoteJid: '99887766@lid', remoteJidAlt: '5566999990000@s.whatsapp.net', fromMe: false, id: 'F' })) as any).telefone, '5566999990000')
   assert.equal((lerEventoEvolution(upsert({ remoteJid: '99887766@lid', senderPn: '5566999990000@s.whatsapp.net', fromMe: false, id: 'G' })) as any).telefone, '5566999990000')
+  assert.equal((lerEventoEvolution(upsert({ remoteJid: '99887766@lid', participantAlt: '5566999990000@s.whatsapp.net', fromMe: false, id: 'I' })) as any).telefone, '5566999990000')
+  assert.equal(lerEventoEvolution(upsert({ remoteJid: '1203630@g.us', participantAlt: '5566999990000@s.whatsapp.net', fromMe: false, id: 'J' })).tipo, 'IGNORAR', 'grupo continua fora')
   assert.equal(lerEventoEvolution(upsert({ remoteJid: '1203630@g.us', remoteJidAlt: '5566999990000@s.whatsapp.net', fromMe: false, id: 'H' })).tipo, 'IGNORAR', 'alt só vale para contato em @lid')
   assert.deepEqual(lerEventoEvolution({ event: 'connection.update', data: { state: 'open', wuid: '5566999990000@s.whatsapp.net' } }), { tipo: 'CONECTOU', numero: '5566999990000' })
   assert.equal(lerEventoEvolution({ event: 'connection.update', data: { state: 'close' } }).tipo, 'DESCONECTOU')
