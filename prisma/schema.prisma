@@ -1045,6 +1045,8 @@ model ConversaIA {
   ultimaRespostaEm  DateTime?
   /// Pausa temporária: a partir daqui a próxima mensagem do contato devolve a conversa à IA.
   devolverIaEm      DateTime?
+  /// Falso quando a conversa abriu só para a equipe: não conta lead e não volta para a IA.
+  iaElegivel        Boolean        @default(true)
   criadoEm          DateTime       @default(now())
   atualizadoEm      DateTime       @updatedAt
   mensagens         MensagemIA[]

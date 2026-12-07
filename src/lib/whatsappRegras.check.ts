@@ -13,6 +13,8 @@ import {
   dentroDaJanela,
   horarioDoLote,
   pediuParar,
+  iaAtendeLead,
+  ORIGEM_LEAD,
   doTelefone,
   ehEcoNosso,
   statusAposSalvar,
@@ -230,6 +232,24 @@ assert.equal(aindaNaFila('AGUARDANDO', null), false)
   assert.equal(prazoDaConfiguracao('lixo'), null)
   assert.equal(textoDoPrazo(p.prazo, 'America/Sao_Paulo'), '24/11 às 09:00')
   assert.equal(textoDoPrazo(p.prazo, 'America/Cuiaba'), '24/11 às 08:00')
+}
+
+// IA de recepção: quem ela atende entre os números que escreveram sem conversa aberta
+{
+  const p = (o: Partial<{ ativo: boolean; aceitaContato: boolean; origemContato: string | null }> = {}) =>
+    ({ ativo: true, aceitaContato: true, origemContato: 'Indicação', ...o })
+  const lead = (texto: string | null, pacientes: ReturnType<typeof p>[], palavras: string[] = [], reabrirLead = false) =>
+    iaAtendeLead({ texto, palavras, reabrirLead, pacientes })
+  assert.equal(lead('oi', []), true, 'número novo, sem palavras: lead')
+  assert.equal(lead('oi', [p()]), false, 'paciente cadastrado fica com a equipe')
+  assert.equal(lead('vi o anúncio', [], ['anuncio']), true, 'palavra de entrada sem acento')
+  assert.equal(lead('oi', [], ['anuncio']), false, 'sem a palavra fica com a equipe')
+  assert.equal(lead('anuncio', [p({ aceitaContato: false })], ['anuncio']), false, 'quem pediu para parar nunca vai para a IA')
+  assert.equal(lead('anuncio', [p({ ativo: false })], ['anuncio']), false, 'só paciente inativo: equipe')
+  assert.equal(lead('oi', [p({ origemContato: ORIGEM_LEAD })], [], true), true, 'lead da recepção que voltou')
+  assert.equal(lead('oi', [p({ origemContato: ORIGEM_LEAD })], [], false), false, 'sem reabrir lead, cadastrado é da equipe')
+  assert.equal(lead('oi', [p({ origemContato: 'WhatsApp' })], [], true), false, 'contato que só a equipe atendeu não vira lead')
+  assert.equal(lead(null, []), true, 'áudio ou imagem de número novo')
 }
 
 console.log('whatsapp: todos os checks passaram')

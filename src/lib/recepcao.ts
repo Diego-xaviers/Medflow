@@ -11,7 +11,7 @@
 import { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import { carregarAgente, textoDaBase } from './agentesServidor'
-import { DESCRICAO_TOM, normalizar, type ConfigAgente, type ConfigRecepcao } from './agentesIA'
+import { DESCRICAO_TOM, type ConfigAgente, type ConfigRecepcao } from './agentesIA'
 import { FUSO_PADRAO, gerarHorariosDoDia, instanteNoFuso, partesNoFuso, type Bloco } from './agenda'
 import { cruzaAusencia } from './ausencias'
 import { situacaoDaConta } from './cobranca'
@@ -24,12 +24,13 @@ import { LEADS_RECEPCAO_MES, RESPOSTAS_IA_POR_LEAD, temFollowupRecepcao, temIA, 
 import { prisma } from './prisma'
 import { avisarNoWhatsapp, enviarNaConversa, gravarEEnviar, instanciaDo, passarParaEquipe } from './conversasServidor'
 import { ErroForaDaJanela, telefoneE164, type EventoWhatsapp } from './whatsappProvedor'
-import { dentroDoHorario, doTelefone } from './whatsappRegras'
+import { dentroDoHorario, doTelefone, iaAtendeLead, ORIGEM_LEAD, ORIGEM_WHATSAPP } from './whatsappRegras'
 
-export const ORIGEM_LEAD = 'Anúncio (WhatsApp)'
+export { ORIGEM_LEAD }
 const MIN = 60_000
 const DIA = 86_400_000
 const DIAS_NA_LISTA = 7
+const MOTIVO_SEM_IA = 'Mensagem nova no WhatsApp'
 // Haiku: ~20x mais barato que o Sonnet; a tarefa é curta e escolhe de uma lista pronta.
 const MODELO_RECEPCAO = 'claude-haiku-5-5'
 const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
@@ -241,16 +242,11 @@ function inicioDoMes(fuso: string, agora: Date) {
   return instanteNoFuso(fuso, p.ano, p.mes, 1)
 }
 
-/** Conversa que a IA não atende: abre só para a equipe e fica fora do limite de leads. */
-export const MOTIVO_SEM_IA = 'Mensagem nova no WhatsApp'
-
 /**
- * Número sem conversa em andamento escreveu: abre a conversa para ela aparecer
- * na caixa. A IA de recepção atende se o plano tem a IA, o agente está ligado
- * e a mensagem é de lead: com palavras de entrada configuradas, só quem usar
- * uma delas; sem palavras, só número que não é paciente cadastrado. Fora isso
- * a conversa abre com a equipe. Devolve `null` (ignorar), `'REPETIR'` (outra
- * entrega abriu a conversa antes) ou a conversa com a mensagem gravada.
+ * Número sem conversa em andamento escreveu: a mensagem sempre vira conversa na caixa.
+ * A IA de recepção atende quando o plano, o agente, o modo teste e `iaAtendeLead`
+ * deixam; senão a conversa abre com a equipe. Devolve `null` (ignorar), `'REPETIR'`
+ * (outra entrega abriu a conversa antes) ou a conversa com a mensagem gravada.
  */
 export async function abrirConversaDeLead(consultorioId: string, ev: Recebida) {
   if (ev.deMim) return null
@@ -273,12 +269,7 @@ export async function abrirConversaDeLead(consultorioId: string, ev: Recebida) {
     if (c.whatsappModoTeste && !doTelefone(c.whatsappNumerosTeste, (n) => n, ev.telefone).length) return false
     const agente = await carregarAgente(consultorioId, 'RECEPCAO')
     if (!agente.ativo || (await situacaoDaConta(consultorioId)).bloqueado) return false
-    const palavras = agente.recepcao.palavrasEntrada
-    const texto = ev.texto ? normalizar(ev.texto) : ''
-    // Lead que a própria recepção cadastrou e voltou a escrever: a IA reassume.
-    const voltou = c.recepcaoReabrirLead && doNumero.length > 0 && doNumero.every((p) => p.origemContato === ORIGEM_LEAD)
-    const entrou = voltou || (palavras.length ? palavras.some((p) => texto.includes(normalizar(p))) : doNumero.length === 0)
-    return entrou && doNumero.every((p) => p.aceitaContato) && (doNumero.length === 0 || doNumero.some((p) => p.ativo))
+    return iaAtendeLead({ texto: ev.texto, palavras: agente.recepcao.palavrasEntrada, reabrirLead: c.recepcaoReabrirLead, pacientes: doNumero })
   })()
   const existente = doNumero.find((p) => p.ativo) ?? doNumero[0]
 
@@ -286,37 +277,44 @@ export async function abrirConversaDeLead(consultorioId: string, ev: Recebida) {
   const teto = LEADS_RECEPCAO_MES[plano]
   try {
     return await comTrava(consultorioId, async (tx) => {
-      // Duas mensagens seguidas do lead chegam juntas: só a primeira abre a conversa.
-      const ativas = await tx.conversaIA.findMany({
+      const ativas = doTelefone(await tx.conversaIA.findMany({
         where: { consultorioId, status: { in: ['AGUARDANDO_ENVIO', 'ABERTA', 'COM_EQUIPE'] } },
-        select: { paciente: { select: { telefone: true } } },
-      })
-      if (doTelefone(ativas, (a) => a.paciente.telefone, ev.telefone).length) return 'REPETIR' as const
+        orderBy: { criadoEm: 'desc' },
+        select: { id: true, status: true, paciente: { select: { telefone: true } } },
+      }), (a) => a.paciente.telefone, ev.telefone)
+      // Duas mensagens seguidas chegam juntas: a primeira abriu a conversa e `receberEvento` grava nela.
+      if (ativas.some((a) => a.status !== 'AGUARDANDO_ENVIO')) return 'REPETIR' as const
+      const selecao = { id: true, status: true, tipo: true, pacienteId: true, contatoLoteId: true, paciente: { select: { nome: true, aceitaContato: true, ativo: true } } } as const
 
-      // Conversa só da equipe não gasta lead (OR com null: NOT no Prisma descarta motivo nulo).
-      const estourou = iaAtende && (await tx.conversaIA.count({ where: {
-        consultorioId, tipo: 'RECEPCAO', criadoEm: { gte: inicioDoMes(c.fusoHorario, agora) },
-        OR: [{ motivoEquipe: null }, { motivoEquipe: { not: MOTIVO_SEM_IA } }],
+      // Escreveu antes de a mensagem automática sair: a equipe assume e o envio não acontece.
+      const naFila = ativas[0]
+      const estourou = !naFila && iaAtende && (await tx.conversaIA.count({ where: {
+        consultorioId, tipo: 'RECEPCAO', iaElegivel: true, criadoEm: { gte: inicioDoMes(c.fusoHorario, agora) },
       } })) >= teto
-      const pacienteId = existente?.id ?? (await tx.paciente.create({
-        data: { consultorioId, nome: ev.nome || `Lead WhatsApp ${ev.telefone.slice(-4)}`, telefone: ev.telefone, origemContato: ORIGEM_LEAD },
-        select: { id: true },
-      })).id
-      const conversa = await tx.conversaIA.create({
-        data: {
-          consultorioId, pacienteId, tipo: 'RECEPCAO',
-          status: iaAtende && !estourou ? 'ABERTA' : 'COM_EQUIPE',
-          ...(!iaAtende && { motivoEquipe: MOTIVO_SEM_IA, prioridade: 'normal' }),
-          ...(estourou && { motivoEquipe: `Limite de ${teto} leads do plano neste mês`, prioridade: 'normal' }),
-          ultimaRespostaEm: agora,
-        },
-        select: { id: true, status: true, tipo: true, pacienteId: true, contatoLoteId: true, paciente: { select: { nome: true, aceitaContato: true, ativo: true } } },
-      })
+      const conversa = naFila
+        ? await tx.conversaIA.update({
+            where: { id: naFila.id },
+            data: { status: 'COM_EQUIPE', motivoEquipe: 'Escreveu antes da mensagem automática', prioridade: 'normal', ultimaRespostaEm: agora },
+            select: selecao,
+          })
+        : await tx.conversaIA.create({
+            data: {
+              consultorioId, tipo: 'RECEPCAO', iaElegivel: iaAtende, ultimaRespostaEm: agora,
+              pacienteId: existente?.id ?? (await tx.paciente.create({
+                data: { consultorioId, nome: ev.nome || `${iaAtende ? 'Lead' : 'Contato'} WhatsApp ${ev.telefone.slice(-4)}`, telefone: ev.telefone, origemContato: iaAtende ? ORIGEM_LEAD : ORIGEM_WHATSAPP },
+                select: { id: true },
+              })).id,
+              status: iaAtende && !estourou ? 'ABERTA' : 'COM_EQUIPE',
+              ...(!iaAtende && { motivoEquipe: MOTIVO_SEM_IA, prioridade: 'normal' }),
+              ...(estourou ? { motivoEquipe: `Limite de ${teto} leads do plano neste mês`, prioridade: 'normal' } : {}),
+            },
+            select: selecao,
+          })
       const gravada = await tx.mensagemIA.create({
         data: { conversaId: conversa.id, consultorioId, direcao: 'ENTRADA', autor: 'PACIENTE', texto: ev.texto ?? '[áudio ou imagem]', idProvedor: ev.idProvedor },
         select: { id: true, criadoEm: true },
       })
-      return { conversa, gravada, estourou, semIA: !iaAtende }
+      return { conversa, gravada, estourou, semIA: !!naFila || !iaAtende }
     }).then(async (r) => {
       if (r !== 'REPETIR' && (r.estourou || r.semIA)) {
         await notificar({

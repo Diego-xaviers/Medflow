@@ -767,7 +767,7 @@ async function depoisDeGravar(
   if (!conversa.paciente.aceitaContato || !conversa.paciente.ativo) return
   // Pausa temporária vencida: a mensagem do contato devolve a conversa à IA.
   const voltouParaIA = conversa.status === 'COM_EQUIPE' && (await prisma.conversaIA.updateMany({
-    where: { id, consultorioId, status: 'COM_EQUIPE', devolverIaEm: { lte: agora } },
+    where: { id, consultorioId, status: 'COM_EQUIPE', iaElegivel: true, devolverIaEm: { lte: agora } },
     data: { status: 'ABERTA', devolverIaEm: null, motivoEquipe: null, prioridade: null },
   })).count > 0
   if (conversa.status === 'COM_EQUIPE' && !voltouParaIA && doNumero.length === 1) return

@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
   for (const c of consultorios) {
     // Evolution: regrava o webhook de hora em hora, para mensagem nunca ir para URL velha.
     const url = c.whatsappProvedor === 'EVOLUTION' && c.whatsappInstanciaId ? urlDoWebhook(c.whatsappSegredoWebhook, 'EVOLUTION') : null
-    if (url) await definirWebhookEvolution(c.whatsappInstanciaId!, url).catch((e) => console.error('[cron-whatsapp] webhook', c.id, e))
+    if (url) void definirWebhookEvolution(c.whatsappInstanciaId!, url).catch((e) => console.error('[cron-whatsapp] webhook', c.id, e))
     try {
       const r = await rodadaDoConsultorio(c.id)
       enviadas += r.enviadas

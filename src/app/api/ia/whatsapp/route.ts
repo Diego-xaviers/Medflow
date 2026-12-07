@@ -23,10 +23,10 @@ export async function GET() {
       select: { whatsappStatus: true, whatsappInstanciaId: true, whatsappInstanciaToken: true, whatsappProvedor: true, whatsappSegredoWebhook: true },
     })
 
-    // Evolution: a cada abertura da tela regrava o webhook, para mensagem nunca ir para URL velha.
-    const urlEvolution = c.whatsappProvedor === 'EVOLUTION' && c.whatsappInstanciaId ? urlDoWebhook(c.whatsappSegredoWebhook, 'EVOLUTION') : null
+    // Evolution conectada: regrava o webhook sem esperar, para mensagem nunca ir para URL velha.
+    const urlEvolution = c.whatsappProvedor === 'EVOLUTION' && c.whatsappStatus === 'CONECTADO' && c.whatsappInstanciaId ? urlDoWebhook(c.whatsappSegredoWebhook, 'EVOLUTION') : null
     if (urlEvolution) {
-      await definirWebhookEvolution(c.whatsappInstanciaId!, urlEvolution).catch((e) => console.error('[whatsapp] regravar webhook:', e))
+      void definirWebhookEvolution(c.whatsappInstanciaId!, urlEvolution).catch((e) => console.error('[whatsapp] regravar webhook:', e))
     }
 
     let qrCode: string | null = null

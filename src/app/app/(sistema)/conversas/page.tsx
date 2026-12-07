@@ -105,7 +105,7 @@ function Atendimento({ c, previa, atualizar }: { c: Detalhe; previa: boolean; at
   return <div className="flex flex-col h-full gap-4">
     <header><h2 className="titulo-secao">{c.primeiroNome}</h2><p className="subtitulo">{c.telefone} · {FUNCAO[c.tipo]} · {ESTADOS[c.status]}</p>
       <div className="flex flex-wrap gap-2 mt-2">{ACOES.filter(a => TRANSICOES[a].de.includes(c.status)).map(a =>
-        <button key={a} disabled={ocupado || previa || (a === 'devolver' && !c.aceitaContato)} className="btn-suave text-xs" onClick={() => executar(a)}>{ROTULOS[a]}</button>)}</div>
+        <button key={a} disabled={ocupado || previa || (a === 'devolver' && (!c.aceitaContato || !c.iaElegivel))} className="btn-suave text-xs" onClick={() => executar(a)}>{ROTULOS[a]}</button>)}</div>
     </header>
     <div className="flex-1 flex flex-col gap-3 overflow-y-auto max-h-[50vh] py-2" ref={historico} role="log" aria-label="Mensagens" onScroll={e => {
       const lista = e.currentTarget

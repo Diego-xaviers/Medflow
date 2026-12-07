@@ -30,12 +30,12 @@ export type ResumoConversa = {
 }
 export type Lista = { liberado: boolean; itens: ResumoConversa[]; contadores: Record<Aba, number> }
 export type Detalhe = Pick<ResumoConversa, 'id' | 'primeiroNome' | 'tipo' | 'status'> & {
-  telefone: string | null; aceitaContato: boolean; conectado: boolean; motivoEquipe: string | null; mensagens: Mensagem[]
+  telefone: string | null; aceitaContato: boolean; iaElegivel: boolean; conectado: boolean; motivoEquipe: string | null; mensagens: Mensagem[]
 }
 
 export const exemploConversa: Detalhe = {
   id: 'exemplo', primeiroNome: 'Ana', tipo: 'RECUPERACAO', status: 'COM_EQUIPE', telefone: '(11) 90000-0000',
-  aceitaContato: true, conectado: false, motivoEquipe: 'Quer marcar',
+  aceitaContato: true, iaElegivel: true, conectado: false, motivoEquipe: 'Quer marcar',
   mensagens: [
     { id: '1', autor: 'IA', texto: 'Ana, gostaria que a equipe entrasse em contato para agendar seu retorno?', em: '2026-11-20T13:00:00Z' },
     { id: '2', autor: 'PACIENTE', texto: 'Sim, podem me chamar.', em: '2026-11-20T13:05:00Z' },

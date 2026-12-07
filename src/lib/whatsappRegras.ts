@@ -245,6 +245,29 @@ export function pediuParar(texto: string | null): boolean {
     /\b(?:parem? de (?:me )?(?:enviar|mandar) mensagens|nao (?:me (?:mande|envie)(?:m)? mais mensagens|quero (?:mais receber|receber mais) (?:suas |essas )?mensagens)|quero parar de receber mensagens)\b/.test(t)
 }
 
+/** Origem do paciente que a IA de recepção cadastrou a partir de anúncio. */
+export const ORIGEM_LEAD = 'Anúncio (WhatsApp)'
+/** Origem de quem escreveu no WhatsApp fora dos critérios da IA. */
+export const ORIGEM_WHATSAPP = 'WhatsApp'
+
+/**
+ * Lead novo que a IA de recepção atende, dados os pacientes com o mesmo número.
+ * Com palavras de entrada, só quem usar uma; sem palavras, só número não cadastrado.
+ * Lead que a recepção cadastrou e voltou a escrever é reassumido se `reabrirLead`.
+ */
+export function iaAtendeLead(a: {
+  texto: string | null
+  palavras: string[]
+  reabrirLead: boolean
+  pacientes: { ativo: boolean; aceitaContato: boolean; origemContato: string | null }[]
+}): boolean {
+  const { pacientes } = a
+  const texto = a.texto ? normalizar(a.texto) : ''
+  const voltou = a.reabrirLead && pacientes.length > 0 && pacientes.every((p) => p.origemContato === ORIGEM_LEAD)
+  const entrou = voltou || (a.palavras.length ? a.palavras.some((p) => texto.includes(normalizar(p))) : pacientes.length === 0)
+  return entrou && pacientes.every((p) => p.aceitaContato) && (pacientes.length === 0 || pacientes.some((p) => p.ativo))
+}
+
 export const ECO_MS = 5 * 60_000
 
 /**
