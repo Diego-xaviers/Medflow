@@ -28,6 +28,7 @@ import {
   ECO_MS,
   ehEcoNosso,
   entraNoPosVenda,
+  fotoEmAposFalha,
   fotoVencida,
   enviosDaRodada,
   espacar,
@@ -64,7 +65,7 @@ export async function instanciaDo(consultorioId: string): Promise<Instancia | nu
 
 const FOTOS_POR_VEZ = 10
 
-/** Busca no WhatsApp as fotos vencidas; falha de um contato não grava nada para ele e tenta de novo depois. */
+/** Busca no WhatsApp as fotos vencidas; falha de um contato mantém a foto atual e tenta de novo em 1 h. */
 export async function renovarFotos(consultorioId: string, pacientes: { id: string; telefone: string | null; fotoEm: Date | null }[]): Promise<void> {
   const agora = new Date()
   const vencidos = pacientes.filter((p) => p.telefone && fotoVencida(p.fotoEm, agora)).slice(0, FOTOS_POR_VEZ)
@@ -72,8 +73,11 @@ export async function renovarFotos(consultorioId: string, pacientes: { id: strin
   const instancia = await instanciaDo(consultorioId)
   if (!instancia) return
   await Promise.allSettled(vencidos.map(async (p) => {
-    const fotoUrl = await buscarFoto(instancia, p.telefone!)
-    await prisma.paciente.updateMany({ where: { id: p.id, consultorioId }, data: { fotoUrl, fotoEm: agora } })
+    const data = await buscarFoto(instancia, p.telefone!).then(
+      (fotoUrl) => ({ fotoUrl, fotoEm: agora }),
+      () => ({ fotoEm: fotoEmAposFalha(agora) }),
+    )
+    await prisma.paciente.updateMany({ where: { id: p.id, consultorioId }, data })
   }))
 }
 

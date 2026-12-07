@@ -15,6 +15,7 @@ import {
   pediuParar,
   iaAtendeLead,
   fotoVencida,
+  fotoEmAposFalha,
   podeApagar,
   ORIGEM_LEAD,
   doTelefone,
@@ -261,6 +262,9 @@ assert.equal(aindaNaFila('AGUARDANDO', null), false)
   assert.equal(fotoVencida(null, agora), true, 'nunca buscada')
   assert.equal(fotoVencida(horasAtras(23), agora), false)
   assert.equal(fotoVencida(horasAtras(25), agora), true)
+  const falhou = fotoEmAposFalha(agora)
+  assert.equal(fotoVencida(falhou, new Date(agora.getTime() + 59 * 60_000)), false, 'falha espera 1 h')
+  assert.equal(fotoVencida(falhou, new Date(agora.getTime() + 61 * 60_000)), true, 'e tenta de novo')
 }
 
 // Apagar para todos: só mensagem da clínica, enviada, até 48 h

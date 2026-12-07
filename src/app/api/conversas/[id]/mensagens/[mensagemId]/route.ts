@@ -1,7 +1,6 @@
 import type { NextRequest } from 'next/server'
 import { exigirAssistente } from '@/app/api/ia/acesso'
 import { rota, ErroDeNegocio } from '@/lib/api'
-import { registrarAuditoria } from '@/lib/auditoria'
 import { instanciaDo } from '@/lib/conversasServidor'
 import { prisma } from '@/lib/prisma'
 import { apagarParaTodos } from '@/lib/whatsappProvedor'
@@ -34,8 +33,11 @@ export function DELETE(_req: NextRequest, { params }: Params) {
       await prisma.mensagemIA.updateMany({ where: onde, data: { apagadaEm: null, apagadaPorId: null } })
       throw erro
     }
-    await prisma.mensagemIA.updateMany({ where: onde, data: { texto: TEXTO_APAGADA } })
-    registrarAuditoria({ consultorioId, usuarioId, acao: 'MENSAGEM_APAGADA', entidade: 'MensagemIA', entidadeId: params.mensagemId, detalhes: m.texto })
+    // O texto só some junto com a cópia na auditoria.
+    await prisma.$transaction([
+      prisma.logAuditoria.create({ data: { consultorioId, usuarioId, acao: 'MENSAGEM_APAGADA', entidade: 'MensagemIA', entidadeId: params.mensagemId, detalhes: m.texto } }),
+      prisma.mensagemIA.updateMany({ where: onde, data: { texto: TEXTO_APAGADA } }),
+    ])
     return { ok: true }
   })
 }

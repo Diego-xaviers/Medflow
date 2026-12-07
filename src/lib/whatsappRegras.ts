@@ -271,8 +271,15 @@ export function iaAtendeLead(a: {
 /** Link da foto do WhatsApp expira: renovado depois disso. */
 export const FOTO_VALIDA_MS = 24 * 3600_000
 
+const RETENTAR_FOTO_MS = 3600_000
+
 export function fotoVencida(fotoEm: Date | null, agora: Date): boolean {
   return !fotoEm || agora.getTime() - fotoEm.getTime() > FOTO_VALIDA_MS
+}
+
+/** `fotoEm` a gravar quando a busca falha: tenta de novo em 1 h, não a cada atualização da lista. */
+export function fotoEmAposFalha(agora: Date): Date {
+  return new Date(agora.getTime() - FOTO_VALIDA_MS + RETENTAR_FOTO_MS)
 }
 
 /** O WhatsApp só apaga para todos até uns 2 dias depois do envio. */
