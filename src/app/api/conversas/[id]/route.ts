@@ -4,6 +4,7 @@ import { exigirAssistente } from '@/app/api/ia/acesso'
 import { rota, ErroDeNegocio } from '@/lib/api'
 import { registrarAuditoria } from '@/lib/auditoria'
 import { ACOES, TRANSICOES } from '@/lib/caixaConversas'
+import { responderAoDevolver } from '@/lib/conversasServidor'
 import { primeiroNome } from '@/lib/ia'
 import { prisma } from '@/lib/prisma'
 import { podeApagar } from '@/lib/whatsappRegras'
@@ -46,6 +47,8 @@ export function PATCH(req: NextRequest, { params }: Params) {
     })
     if (!count) throw new ErroDeNegocio('Esta conversa não permite essa ação. Atualize a lista.')
     registrarAuditoria({ consultorioId, usuarioId, entidade: 'ConversaIA', entidadeId: params.id, acao: 'CONVERSA_' + acao.toUpperCase() })
+    // Sem esperar: a IA lê a conversa, faz a pausa e o "digitando…" depois que a tela já voltou.
+    if (acao === 'devolver') void responderAoDevolver(consultorioId, params.id).catch((e) => console.error('[conversas] resposta ao devolver falhou:', params.id, e))
     return { ok: true }
   })
 }

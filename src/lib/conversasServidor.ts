@@ -824,7 +824,17 @@ async function depoisDeGravar(
   if (conversa.tipo === 'RECEPCAO') {
     return atenderRecepcao({ consultorioId, conversaId: id, pacienteId: conversa.pacienteId, gravada, agente, parar })
   }
+  return responderPosVenda(consultorioId, { ...conversa, tipo: conversa.tipo }, gravada, agente, consultorio.nome, parar)
+}
 
+type ConversaParaIA = { id: string; tipo: TipoConversa; pacienteId: string; contatoLoteId: string | null; paciente: { nome: string } }
+
+async function responderPosVenda(
+  consultorioId: string, conversa: ConversaParaIA & { tipo: Exclude<TipoConversa, 'RECEPCAO'> }, gravada: { id: string; criadoEm: Date },
+  agente: Awaited<ReturnType<typeof carregarAgente>>, clinica: string, parar: () => Promise<void>,
+): Promise<void> {
+  const { id } = conversa
+  const consultorio = { nome: clinica }
   const mensagens = await prisma.mensagemIA.findMany({
     where: { conversaId: id, consultorioId },
     orderBy: { criadoEm: 'asc' },
@@ -895,4 +905,31 @@ async function depoisDeGravar(
       data: { status: 'RECUSOU' },
     })
   }
+}
+
+/**
+ * Devolvida para a IA com mensagem do paciente ainda sem resposta: a IA lê a conversa
+ * e responde na hora. Se a última mensagem é da clínica, não há o que responder.
+ */
+export async function responderAoDevolver(consultorioId: string, id: string): Promise<void> {
+  const conversa = await prisma.conversaIA.findFirst({
+    where: { id, consultorioId, status: 'ABERTA', paciente: { aceitaContato: true, ativo: true } },
+    select: { id: true, tipo: true, pacienteId: true, contatoLoteId: true, paciente: { select: { nome: true } } },
+  })
+  if (!conversa) return
+  const ultima = await prisma.mensagemIA.findFirst({
+    where: { conversaId: id, consultorioId }, orderBy: [{ criadoEm: 'desc' }, { id: 'desc' }], select: { id: true, autor: true, criadoEm: true },
+  })
+  if (ultima?.autor !== 'PACIENTE') return
+  const c = await prisma.consultorio.findUniqueOrThrow({ where: { id: consultorioId }, select: { nome: true, plano: true } })
+  if (!temRecurso(c.plano as PlanoNome, conversa.tipo === 'RECEPCAO' ? 'iaRecepcao' : 'iaPosVenda') || (await situacaoDaConta(consultorioId)).bloqueado) return
+  const agente = await carregarAgente(consultorioId, conversa.tipo)
+  const parar = async () => {
+    await naoContatarMais(consultorioId, conversa.pacienteId, id)
+    await prisma.conversaIA.updateMany({ where: { id, consultorioId, status: { in: ['ABERTA', 'COM_EQUIPE'] } }, data: { status: 'ENCERRADA' } })
+  }
+  if (conversa.tipo === 'RECEPCAO') {
+    return atenderRecepcao({ consultorioId, conversaId: id, pacienteId: conversa.pacienteId, gravada: ultima, agente, parar })
+  }
+  return responderPosVenda(consultorioId, { ...conversa, tipo: conversa.tipo }, ultima, agente, c.nome, parar)
 }
