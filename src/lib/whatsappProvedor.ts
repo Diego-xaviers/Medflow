@@ -77,7 +77,7 @@ function falhou(detalhe: unknown): never {
   throw new ErroProvedor()
 }
 
-async function chamar(i: Instancia, metodo: 'GET' | 'POST', caminho: string, corpo?: unknown): Promise<Response> {
+async function chamar(i: Instancia, metodo: 'GET' | 'POST' | 'DELETE', caminho: string, corpo?: unknown): Promise<Response> {
   const clientToken = process.env.ZAPI_CLIENT_TOKEN
   if (!clientToken) falhou('ZAPI_CLIENT_TOKEN ausente')
 
@@ -156,6 +156,18 @@ export async function buscarFoto(i: Instancia, telefone: string): Promise<string
   }
   const url = corpo?.profilePictureUrl ?? corpo?.link
   return typeof url === 'string' && url.startsWith('https://') ? url : null
+}
+
+/** "Apagar para todos" de uma mensagem que a clínica enviou. */
+export async function apagarParaTodos(i: Instancia, telefone: string, idProvedor: string): Promise<void> {
+  if (i.provedor === 'META') throw new ErroProvedor('Pela linha oficial da Meta não dá para apagar mensagem enviada.')
+  const phone = telefoneE164(telefone)
+  if (!phone) falhou('telefone inválido')
+  if (i.provedor === 'EVOLUTION') {
+    await evolution('DELETE', `chat/deleteMessageForEveryone/${encodeURIComponent(i.id)}`, { id: idProvedor, remoteJid: `${phone}@s.whatsapp.net`, fromMe: true }, i.token)
+    return
+  }
+  await chamar(i, 'DELETE', `messages?messageId=${encodeURIComponent(idProvedor)}&phone=${phone}&owner=true`)
 }
 
 export async function estaConectado(i: Instancia): Promise<{ conectado: boolean; numero: string | null }> {
@@ -377,6 +389,8 @@ export function lerEventoEvolution(corpo: unknown): EventoWhatsapp {
   if (!telefone) return ignorar
 
   const msg = objeto(dados.message)
+  // Apagar para todos, edição e reação chegam como mensagem: não são conversa nova.
+  if (msg?.protocolMessage || msg?.reactionMessage) return ignorar
   const texto = msg?.conversation ?? objeto(msg?.extendedTextMessage)?.text
   const nome = dados.pushName
   return {

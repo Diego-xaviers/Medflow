@@ -23,7 +23,7 @@ export function mascararTelefone(telefone: string | null) {
   return digitos.length > 4 ? `****-${digitos.slice(-4)}` : '****'
 }
 
-export type Mensagem = { id: string; autor: AutorMensagemIA; texto: string; em: string; autorNome?: string }
+export type Mensagem = { id: string; autor: AutorMensagemIA; texto: string; em: string; autorNome?: string; apagada?: boolean; podeApagar?: boolean }
 export type ResumoConversa = {
   id: string; primeiroNome: string; telefoneMascarado: string; tipo: TipoConversa; status: StatusConversa
   ultimaMensagem: Mensagem | null; aguardandoEquipe: boolean; prioridade: string | null; foto: string | null

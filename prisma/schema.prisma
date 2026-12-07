@@ -1071,6 +1071,9 @@ model MensagemIA {
   autorUsuarioId String?
   /// Id da mensagem na Z-API: barra entrega duplicada do webhook.
   idProvedor     String?         @unique
+  /// Apagada para todos: o texto vira "Mensagem apagada" e o original fica na auditoria.
+  apagadaEm      DateTime?
+  apagadaPorId   String?
   criadoEm       DateTime        @default(now())
 
   @@index([conversaId, criadoEm])

@@ -9,6 +9,7 @@
 
 import assert from 'node:assert/strict'
 import {
+  apagarParaTodos,
   buscarFoto,
   buscarQrCode,
   desconectar,
@@ -237,6 +238,22 @@ async function main() {
   const antes = chamadas.length
   assert.equal(await buscarFoto(meta, '66999990000'), null, 'Meta não tem foto')
   assert.equal(chamadas.length, antes, 'Meta nem chama')
+
+  // Apagar para todos
+  falso(() => json({ key: { id: 'M1' }, status: 'PENDING' }))
+  await apagarParaTodos(evo, '66999990000', 'M1')
+  assert.equal(chamadas[chamadas.length - 1].init.method, 'DELETE')
+  assert.match(chamadas[chamadas.length - 1].url, /\/chat\/deleteMessageForEveryone\/inst$/)
+  assert.deepEqual(JSON.parse(String(chamadas[chamadas.length - 1].init.body)), { id: 'M1', remoteJid: '5566999990000@s.whatsapp.net', fromMe: true })
+  falso(() => json({ value: true }))
+  await apagarParaTodos(inst, '66999990000', 'M1')
+  assert.equal(chamadas[chamadas.length - 1].init.method, 'DELETE')
+  assert.match(chamadas[chamadas.length - 1].url, /\/messages\?messageId=M1&phone=5566999990000&owner=true$/)
+  await assert.rejects(apagarParaTodos(meta, '66999990000', 'M1'), ErroProvedor)
+
+  // Eco do "apagar para todos", edição e reação não são mensagem nova
+  assert.equal(lerEventoEvolution(upsert({ remoteJid: '5566999990000@s.whatsapp.net', fromMe: true, id: 'R' }, { message: { protocolMessage: { type: 0 } } })).tipo, 'IGNORAR')
+  assert.equal(lerEventoEvolution(upsert({ remoteJid: '5566999990000@s.whatsapp.net', fromMe: false, id: 'S' }, { message: { reactionMessage: { text: '👍' } } })).tipo, 'IGNORAR')
 
   console.log('whatsappProvedor: todos os checks passaram')
 }

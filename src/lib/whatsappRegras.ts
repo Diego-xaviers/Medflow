@@ -275,6 +275,17 @@ export function fotoVencida(fotoEm: Date | null, agora: Date): boolean {
   return !fotoEm || agora.getTime() - fotoEm.getTime() > FOTO_VALIDA_MS
 }
 
+/** O WhatsApp só apaga para todos até uns 2 dias depois do envio. */
+export const APAGAR_ATE_MS = 48 * 3600_000
+export const TEXTO_APAGADA = 'Mensagem apagada'
+
+export function podeApagar(
+  m: { autor: 'IA' | 'EQUIPE' | 'PACIENTE'; criadoEm: Date; idProvedor: string | null; apagadaEm: Date | null },
+  agora: Date
+): boolean {
+  return m.autor !== 'PACIENTE' && !!m.idProvedor && !m.apagadaEm && agora.getTime() - m.criadoEm.getTime() <= APAGAR_ATE_MS
+}
+
 export const ECO_MS = 5 * 60_000
 
 /**

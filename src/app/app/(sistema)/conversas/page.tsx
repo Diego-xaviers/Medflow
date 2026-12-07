@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import useSWR from 'swr'
-import { ArrowLeft, MessageSquare, RefreshCw, Search, Send } from 'lucide-react'
+import { ArrowLeft, MessageSquare, RefreshCw, Search, Send, Trash2 } from 'lucide-react'
 import { ACOES, TRANSICOES, exemploConversa, type Aba, type Acao, type Detalhe, type Lista, type Mensagem } from '@/lib/caixaConversas'
 import { enviar, fetcher } from '@/lib/fetcher'
 import { FUNCAO } from '@/components/ia/CartaoAgente'
@@ -96,15 +96,17 @@ function Atendimento({ c, previa, atualizar }: { c: Detalhe; previa: boolean; at
     if (acompanha.current && historico.current) historico.current.scrollTop = historico.current.scrollHeight
   }, [c.mensagens.length])
   const url = '/api/conversas/' + encodeURIComponent(c.id)
-  async function executar(acao: Acao | 'enviar') {
+  async function executar(acao: Acao | 'enviar' | { apagar: string }) {
     if (ocupado || previa) return
+    if (typeof acao === 'object' && !confirm('Apagar esta mensagem para todos?')) return
     setOcupado(true)
     setErro('')
     try {
       if (acao === 'enviar') {
         await enviar(url + '/mensagens', 'POST', { texto })
         setTexto('')
-      } else await enviar(url, 'PATCH', { acao })
+      } else if (typeof acao === 'object') await enviar(url + '/mensagens/' + encodeURIComponent(acao.apagar), 'DELETE')
+      else await enviar(url, 'PATCH', { acao })
     } catch (e) {
       setErro(e instanceof Error ? e.message : 'Falha ao atualizar a conversa.')
     } finally {
@@ -122,9 +124,11 @@ function Atendimento({ c, previa, atualizar }: { c: Detalhe; previa: boolean; at
       const lista = e.currentTarget
       acompanha.current = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 80
     }}>
-      {c.mensagens.map(m => <div key={m.id} className={`max-w-[85%] rounded-2xl px-4 py-2 ${m.autor === 'PACIENTE' ? 'self-start bg-neutro-100 dark:bg-neutro-800' : 'self-end bg-brand-100 text-brand-950 dark:bg-brand-900 dark:text-brand-50'}`}>
-        <small className="font-medium">{autor(m)} · {new Date(m.em).toLocaleDateString('pt-BR')} · {hora(m.em)}</small>
-        <p className="text-sm whitespace-pre-wrap break-words">{m.texto}</p>
+      {c.mensagens.map(m => <div key={m.id} className={`group max-w-[85%] rounded-2xl px-4 py-2 ${m.autor === 'PACIENTE' ? 'self-start bg-neutro-100 dark:bg-neutro-800' : 'self-end bg-brand-100 text-brand-950 dark:bg-brand-900 dark:text-brand-50'}`}>
+        <small className="font-medium flex items-center gap-2">{autor(m)} · {new Date(m.em).toLocaleDateString('pt-BR')} · {hora(m.em)}
+          {m.podeApagar && <button type="button" aria-label="Apagar para todos" disabled={ocupado} onClick={() => void executar({ apagar: m.id })}
+            className="ml-auto md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 text-neutro-500 hover:text-red-600"><Trash2 size={14} /></button>}</small>
+        <p className={`text-sm whitespace-pre-wrap break-words ${m.apagada ? 'italic text-neutro-500' : ''}`}>{m.texto}</p>
       </div>)}
       {c.motivoEquipe && <p className="text-xs text-center text-neutro-500">Encaminhada para a equipe · {c.motivoEquipe}</p>}
     </div>

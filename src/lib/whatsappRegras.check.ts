@@ -15,6 +15,7 @@ import {
   pediuParar,
   iaAtendeLead,
   fotoVencida,
+  podeApagar,
   ORIGEM_LEAD,
   doTelefone,
   ehEcoNosso,
@@ -260,6 +261,20 @@ assert.equal(aindaNaFila('AGUARDANDO', null), false)
   assert.equal(fotoVencida(null, agora), true, 'nunca buscada')
   assert.equal(fotoVencida(horasAtras(23), agora), false)
   assert.equal(fotoVencida(horasAtras(25), agora), true)
+}
+
+// Apagar para todos: só mensagem da clínica, enviada, até 48 h
+{
+  const agora = new Date('2026-12-07T12:00:00Z')
+  const m = (o: Partial<Parameters<typeof podeApagar>[0]> = {}) =>
+    ({ autor: 'EQUIPE' as const, criadoEm: new Date(agora.getTime() - 3600_000), idProvedor: 'M1', apagadaEm: null, ...o })
+  const horas = (h: number) => new Date(agora.getTime() - h * 3600_000)
+  assert.equal(podeApagar(m(), agora), true)
+  assert.equal(podeApagar(m({ autor: 'IA', criadoEm: horas(47) }), agora), true)
+  assert.equal(podeApagar(m({ criadoEm: horas(49) }), agora), false, 'passou de 2 dias')
+  assert.equal(podeApagar(m({ autor: 'PACIENTE' }), agora), false, 'mensagem do paciente')
+  assert.equal(podeApagar(m({ idProvedor: null }), agora), false, 'não saiu pelo WhatsApp')
+  assert.equal(podeApagar(m({ apagadaEm: horas(1) }), agora), false, 'já apagada')
 }
 
 console.log('whatsapp: todos os checks passaram')
