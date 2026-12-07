@@ -115,6 +115,9 @@ async function main() {
   assert.equal(chamadas[0].init.method, 'POST')
   assert.equal((chamadas[0].init.headers as Record<string, string>)['Client-Token'], 'conta')
   assert.deepEqual(JSON.parse(String(chamadas[0].init.body)), { phone: '5592999990000', message: 'oi' })
+  falso(() => json({ messageId: 'M2' }))
+  await enviarTexto(inst, '92999990000', 'oi', 4200)
+  assert.deepEqual(JSON.parse(String(chamadas[chamadas.length - 1].init.body)), { phone: '5592999990000', message: 'oi', delayTyping: 4 }, 'digitando… em segundos')
 
   // telefone inválido, HTTP erro, resposta sem id e rede caída: ErroProvedor sem "Z-API" na mensagem
   console.error = () => {}
@@ -238,6 +241,13 @@ async function main() {
   const antes = chamadas.length
   assert.equal(await buscarFoto(meta, '66999990000'), null, 'Meta não tem foto')
   assert.equal(chamadas.length, antes, 'Meta nem chama')
+
+  // Evolution mostra "digitando…" pelo tempo pedido antes de enviar
+  falso(() => json({ key: { id: 'E1' } }))
+  await enviarTexto(evo, '66999990000', 'oi', 3000)
+  assert.deepEqual(JSON.parse(String(chamadas[chamadas.length - 1].init.body)), { number: '5566999990000', text: 'oi', delay: 3000 })
+  await enviarTexto(evo, '66999990000', 'oi')
+  assert.deepEqual(JSON.parse(String(chamadas[chamadas.length - 1].init.body)), { number: '5566999990000', text: 'oi' })
 
   // Apagar para todos
   falso(() => json({ key: { id: 'M1' }, status: 'PENDING' }))

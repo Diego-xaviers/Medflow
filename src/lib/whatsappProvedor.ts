@@ -103,18 +103,21 @@ async function lerJson(res: Response): Promise<unknown> {
   return res.json().catch(() => null)
 }
 
-export async function enviarTexto(i: Instancia, telefone: string, texto: string): Promise<{ idProvedor: string }> {
+/** `digitandoMs`: tempo de "digitando…" antes de a mensagem sair (Evolution e Z-API; a Meta ignora). */
+export async function enviarTexto(i: Instancia, telefone: string, texto: string, digitandoMs = 0): Promise<{ idProvedor: string }> {
   const phone = telefoneE164(telefone)
   if (!phone) falhou('telefone inválido')
   if (i.provedor === 'META') return enviarTextoMeta(i, phone, texto)
   if (i.provedor === 'EVOLUTION') {
-    const corpo = objeto(await evolution('POST', `message/sendText/${encodeURIComponent(i.id)}`, { number: phone, text: texto }, i.token))
+    const corpo = objeto(await evolution('POST', `message/sendText/${encodeURIComponent(i.id)}`, { number: phone, text: texto, ...(digitandoMs > 0 && { delay: digitandoMs }) }, i.token))
     const id = objeto(corpo?.key)?.id
     if (typeof id !== 'string' || !id) falhou('evolution sendText: resposta sem key.id')
     return { idProvedor: id }
   }
 
-  const corpo = objeto(await lerJson(await chamar(i, 'POST', 'send-text', { phone, message: texto })))
+  const corpo = objeto(await lerJson(await chamar(i, 'POST', 'send-text', {
+    phone, message: texto, ...(digitandoMs > 0 && { delayTyping: Math.min(15, Math.max(1, Math.round(digitandoMs / 1000))) }),
+  })))
   const id = corpo?.messageId ?? corpo?.id
   if (typeof id !== 'string' || !id) falhou('send-text: resposta sem messageId')
   return { idProvedor: id }

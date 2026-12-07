@@ -16,6 +16,8 @@ import {
   iaAtendeLead,
   fotoVencida,
   fotoEmAposFalha,
+digitandoMs,
+partesDaResposta,
   podeApagar,
   ORIGEM_LEAD,
   doTelefone,
@@ -279,6 +281,18 @@ assert.equal(aindaNaFila('AGUARDANDO', null), false)
   assert.equal(podeApagar(m({ autor: 'PACIENTE' }), agora), false, 'mensagem do paciente')
   assert.equal(podeApagar(m({ idProvedor: null }), agora), false, 'não saiu pelo WhatsApp')
   assert.equal(podeApagar(m({ apagadaEm: horas(1) }), agora), false, 'já apagada')
+}
+
+// Resposta da IA com cara de gente: "digitando…" proporcional ao texto e até 2 balões
+{
+  assert.equal(digitandoMs('ok'), 2500, 'mínimo')
+  assert.equal(digitandoMs('x'.repeat(100)), 5000)
+  assert.equal(digitandoMs('x'.repeat(400)), 8000, 'teto: o webhook não pode esperar demais')
+  assert.deepEqual(partesDaResposta('Oi, tudo bem?'), ['Oi, tudo bem?'])
+  assert.deepEqual(partesDaResposta('Oi! Aqui é a Júlia 😊\n\nO que te fez procurar o exame?'), ['Oi! Aqui é a Júlia 😊', 'O que te fez procurar o exame?'])
+  assert.deepEqual(partesDaResposta('a\n\n\nb\n\nc'), ['a', 'b\n\nc'], 'no máximo 2 balões')
+  assert.deepEqual(partesDaResposta('linha 1\nlinha 2'), ['linha 1\nlinha 2'], 'quebra simples fica no mesmo balão')
+  assert.deepEqual(partesDaResposta('  \n\n  oi  '), ['oi'])
 }
 
 console.log('whatsapp: todos os checks passaram')

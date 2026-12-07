@@ -28,6 +28,7 @@ import {
   ECO_MS,
   ehEcoNosso,
   entraNoPosVenda,
+  digitandoMs,
   fotoEmAposFalha,
   fotoVencida,
   enviosDaRodada,
@@ -91,9 +92,11 @@ export async function enviarNaConversa(
   consultorioId: string,
   conversaId: string,
   texto: string,
-  ...autoria: ['IA'] | ['EQUIPE', string]
+  ...autoria: ['IA', 'digitando'?] | ['EQUIPE', string]
 ): Promise<void> {
-  const [autor, autorUsuarioId] = autoria
+  const autor = autoria[0]
+  const autorUsuarioId = autoria[0] === 'EQUIPE' ? autoria[1] : undefined
+  const digitando = autoria[0] === 'IA' && autoria[1] === 'digitando' ? digitandoMs(texto) : 0
   const [instancia, conversa] = await Promise.all([
     instanciaDo(consultorioId),
     prisma.conversaIA.findFirst({
@@ -108,12 +111,12 @@ export async function enviarNaConversa(
   if (autor === 'EQUIPE' ? (!autorUsuarioId || conversa.status !== 'COM_EQUIPE') : conversa.status !== 'ABERTA')
     throw new ErroDeNegocio('A situação desta conversa mudou. Recarregue a conversa.')
 
-  await gravarEEnviar(consultorioId, conversaId, instancia, telefone, texto, autor, autorUsuarioId)
+  await gravarEEnviar(consultorioId, conversaId, instancia, telefone, texto, autor, autorUsuarioId, digitando)
 }
 
 export async function gravarEEnviar(
   consultorioId: string, conversaId: string, instancia: Instancia, telefone: string,
-  texto: string, autor: 'IA' | 'EQUIPE', autorUsuarioId?: string
+  texto: string, autor: 'IA' | 'EQUIPE', autorUsuarioId?: string, digitandoMs = 0
 ) {
   const { id } = await prisma.mensagemIA.create({
     data: { conversaId, consultorioId, direcao: 'SAIDA', autor, autorUsuarioId, texto },
@@ -122,7 +125,7 @@ export async function gravarEEnviar(
 
   let idProvedor: string
   try {
-    ;({ idProvedor } = await enviarTexto(instancia, telefone, texto))
+    ;({ idProvedor } = await enviarTexto(instancia, telefone, texto, digitandoMs))
   } catch (erro) {
     await prisma.mensagemIA
       .deleteMany({ where: { id, consultorioId } })
@@ -863,7 +866,7 @@ async function depoisDeGravar(
   const responder = async (): Promise<boolean> => {
     if (!r.resposta) return true
     try {
-      await enviarNaConversa(consultorioId, id, r.resposta, 'IA')
+      await enviarNaConversa(consultorioId, id, r.resposta, 'IA', 'digitando')
       return true
     } catch (erro) {
       console.error('[webhook-zapi] resposta não saiu:', id, erro)

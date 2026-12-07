@@ -24,13 +24,15 @@ import { LEADS_RECEPCAO_MES, RESPOSTAS_IA_POR_LEAD, temFollowupRecepcao, temIA, 
 import { prisma } from './prisma'
 import { avisarNoWhatsapp, enviarNaConversa, gravarEEnviar, instanciaDo, passarParaEquipe } from './conversasServidor'
 import { ErroForaDaJanela, telefoneE164, type EventoWhatsapp } from './whatsappProvedor'
-import { dentroDoHorario, doTelefone, iaAtendeLead, ORIGEM_LEAD, ORIGEM_WHATSAPP } from './whatsappRegras'
+import { dentroDoHorario, doTelefone, iaAtendeLead, ORIGEM_LEAD, ORIGEM_WHATSAPP, partesDaResposta } from './whatsappRegras'
 
 export { ORIGEM_LEAD }
 const MIN = 60_000
 const DIA = 86_400_000
 const DIAS_NA_LISTA = 7
 const MOTIVO_SEM_IA = 'Mensagem nova no WhatsApp'
+/** Pausa antes de responder: quem manda três mensagens seguidas recebe uma resposta só, depois da última. */
+const LEITURA_MS = 5000
 // Haiku: ~20x mais barato que o Sonnet; a tarefa é curta e escolhe de uma lista pronta.
 const MODELO_RECEPCAO = 'claude-haiku-5-5'
 const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
@@ -150,7 +152,7 @@ function instrucoes(agente: ConfigAgente) {
 ${DESCRICAO_TOM[agente.tom]}
 
 O que fazer, nesta ordem:
-1. Cumprimente, apresente-se pelo nome na primeira resposta e entenda o que a pessoa procura.
+1. Na primeira resposta, cumprimente e se apresente curto, pelo seu nome e pela clínica (ex.: "oi! aqui é a ${agente.nome}, da recepção"), e entenda o que a pessoa procura.
 2. Faça as perguntas da clínica, uma por mensagem e de jeito natural. Não repita o que ela já respondeu. Se ela já chegou pedindo para marcar, vá direto ao agendamento.
 3. Peça o nome completo, se ainda não souber.
 4. Ofereça horários SOMENTE da lista "horariosLivres", respeitando a preferência (manhã ou tarde). No máximo 3 opções por mensagem.
@@ -171,6 +173,10 @@ Como escrever (tem que soar como uma recepcionista de verdade, não como robô):
 - Uma ideia por mensagem. Nada de listas, tópicos, negrito ou numeração. Horários vão corridos na frase: "tenho quinta às 9h ou sexta às 14h30, qual fica melhor?". Fale "amanhã", "quinta (12/12)", "9h", nunca "2026-12-12 09:00".
 - Acompanhe a pessoa: se ela escreve curto, responda curto. Reaja ao que ela disse antes de perguntar ("ah, entendi", "poxa, vista cansada incomoda mesmo"), sem exagero e sem diagnosticar.
 - Cumprimente só na primeira mensagem. Não repita o nome da pessoa toda hora.
+- Responda primeiro o que a pessoa perguntou e só depois puxe o próximo passo. Não resuma nem repita o que ela acabou de dizer.
+- Varie: não comece duas mensagens do mesmo jeito e não repita palavras ou a estrutura da sua mensagem anterior. Fale "a gente", não "nós". No máximo uma exclamação por mensagem.
+- Quando tiver duas coisas a dizer (uma resposta e uma pergunta, por exemplo), pode separar em 2 mensagens com uma linha em branco entre elas, como se faz no WhatsApp. Nunca mais de 2.
+- Use o mesmo nível de formalidade e de emoji da pessoa: se ela não usa emoji, não use.
 - Nunca use frases de robô: "Como posso ajudar?", "Fico à disposição", "Agradeço o contato", "Entendo perfeitamente", "Prezado(a)", "Seja bem-vindo(a)", "Ótima escolha!".
 - Se perguntarem se é robô ou IA, não negue: diga com leveza que é a assistente virtual da clínica e que alguém da equipe assume se a pessoa preferir.
 
@@ -345,6 +351,17 @@ export async function atenderRecepcao(a: {
   parar: () => Promise<void>
 }): Promise<void> {
   const { consultorioId, conversaId: id, agente } = a
+  // Só a chamada da mensagem mais nova responde (ela lê todas).
+  const chegouOutra = async () => !!(await prisma.mensagemIA.findFirst({
+    where: {
+      conversaId: id, consultorioId, autor: 'PACIENTE',
+      OR: [{ criadoEm: { gt: a.gravada.criadoEm } }, { criadoEm: a.gravada.criadoEm, id: { gt: a.gravada.id } }],
+    },
+    select: { id: true },
+  }))
+  await new Promise((fim) => setTimeout(fim, LEITURA_MS))
+  if (await chegouOutra()) return
+
   const respostas = await prisma.mensagemIA.count({ where: { conversaId: id, consultorioId, autor: 'IA' } })
   if (respostas >= RESPOSTAS_IA_POR_LEAD) return passarParaEquipe(consultorioId, id, 'Conversa longa: a equipe continua', 'normal')
 
@@ -383,15 +400,7 @@ export async function atenderRecepcao(a: {
   }
   if (r.acao === 'PARAR') return a.parar()
 
-  // Duas mensagens seguidas: só a chamada da mais nova responde (ela leu as duas).
-  const maisNova = await prisma.mensagemIA.findFirst({
-    where: {
-      conversaId: id, consultorioId, autor: 'PACIENTE',
-      OR: [{ criadoEm: { gt: a.gravada.criadoEm } }, { criadoEm: a.gravada.criadoEm, id: { gt: a.gravada.id } }],
-    },
-    select: { id: true },
-  })
-  if (maisNova) return
+  if (await chegouOutra()) return
   if (!(await prisma.conversaIA.findFirst({ where: { id, consultorioId, status: 'ABERTA' }, select: { id: true } }))) return
 
   // A pessoa disse o nome: o cadastro criado pelo lead passa a ter o nome certo.
@@ -403,7 +412,7 @@ export async function atenderRecepcao(a: {
   const enviar = async (texto: string | null) => {
     if (!texto) return true
     try {
-      await enviarNaConversa(consultorioId, id, texto, 'IA')
+      for (const parte of partesDaResposta(texto)) await enviarNaConversa(consultorioId, id, parte, 'IA', 'digitando')
       return true
     } catch (erro) {
       console.error('[recepcao] resposta não saiu:', id, erro)

@@ -282,6 +282,17 @@ export function fotoEmAposFalha(agora: Date): Date {
   return new Date(agora.getTime() - FOTO_VALIDA_MS + RETENTAR_FOTO_MS)
 }
 
+/** Quanto tempo mostrar "digitando…" antes de a IA responder: cresce com o texto, com teto para o webhook não estourar. */
+export function digitandoMs(texto: string): number {
+  return Math.min(8000, Math.max(2500, 1500 + 35 * texto.length))
+}
+
+/** A IA separa a resposta em balões com uma linha em branco, como gente faz no WhatsApp; no máximo 2. */
+export function partesDaResposta(texto: string): string[] {
+  const partes = texto.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
+  return partes.length > 2 ? [partes[0], partes.slice(1).join('\n\n')] : partes
+}
+
 /** O WhatsApp só apaga para todos até uns 2 dias depois do envio. */
 export const APAGAR_ATE_MS = 48 * 3600_000
 export const TEXTO_APAGADA = 'Mensagem apagada'
