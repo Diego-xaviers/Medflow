@@ -196,6 +196,9 @@ export default function CamposAgente({ secao, config, fuso, equipe, mudar }: {
           <label className="rotulo block">Máx. marcações da IA por dia<input type="number" min={1} max={50} className="campo" value={r.maxPorDia || ''}
             onChange={e => set({ maxPorDia: Number(e.target.value) })} /></label>
         </div>
+        <label className="rotulo block">Valor da consulta que a IA informa (R$)
+          <input type="number" min={1} max={100000} className="campo" placeholder="Vazio: a IA não fala preço e chama a equipe" value={r.valorConsulta ?? ''}
+            onChange={e => set({ valorConsulta: e.target.value ? Math.round(Number(e.target.value)) : null })} /></label>
       </>
     }
     case 'followup':

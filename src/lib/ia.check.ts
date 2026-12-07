@@ -9,7 +9,7 @@
  */
 
 import assert from 'node:assert/strict'
-import { apenasDaFila, iaConfigurada, primeiroNome, TETO_POR_CHAMADA } from './ia'
+import { apenasDaFila, contemConteudoRestrito, iaConfigurada, primeiroNome, TETO_POR_CHAMADA } from './ia'
 import { dadosParaAnalise, podeRecalcular } from './iaAnalise'
 import type { Relatorio } from './relatorios'
 import { normalizarResposta, textoLembrete } from './iaConversa'
@@ -90,6 +90,18 @@ for (const tipo of ['POS_VENDA', 'RECUPERACAO'] as const) {
   assert.ok(l.length <= 300, 'lembrete cabe em 300 caracteres')
   assert.ok(textoLembrete({ primeiroNome: 'Maria', assinatura: 'x'.repeat(120), tipo }).length <= 300, 'lembrete com assinatura de 120 caracteres ainda cabe')
   assert.ok(l.endsWith('Assistente de pós-venda, da Ótica X'), 'lembrete leva a assinatura')
+}
+
+// Preço: bloqueado por padrão; com valor da consulta configurado, só esse valor passa
+{
+  assert.equal(contemConteudoRestrito('A consulta sai R$ 220.'), true)
+  assert.equal(contemConteudoRestrito('A consulta sai R$ 220.', 220), false)
+  assert.equal(contemConteudoRestrito('O valor é R$220,00, no PIX ou cartão.', 220), false)
+  assert.equal(contemConteudoRestrito('O preço da consulta é 220 reais.', 220), false)
+  assert.equal(contemConteudoRestrito('Sai R$ 200 hoje.', 220), true, 'outro valor')
+  assert.equal(contemConteudoRestrito('R$ 220, com 10% de desconto.', 220), true, 'desconto continua bloqueado')
+  assert.equal(contemConteudoRestrito('R$ 2200 o par.', 220), true, 'não casa só o começo do número')
+  assert.equal(contemConteudoRestrito('Tem promoção de R$ 220.', 220), true)
 }
 
 console.log('ia: todos os checks passaram')

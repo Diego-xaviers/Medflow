@@ -48,6 +48,8 @@ export const recepcaoSchema = z.object({
   maxPorDia: z.number().int().min(1).max(50),
   followupMin: z.array(minutos(4320)).max(6),
   lembretesMin: z.array(minutos(2880)).max(3),
+  /** Valor da consulta que a IA pode informar; vazio = preço vai para a equipe. */
+  valorConsulta: z.number().int().min(1).max(100_000).nullable(),
 })
 export type ConfigRecepcao = z.infer<typeof recepcaoSchema>
 
@@ -64,6 +66,7 @@ export const RECEPCAO_PADRAO: ConfigRecepcao = {
   maxPorDia: 8,
   followupMin: [20, 60, 120, 180, 1440, 2880],
   lembretesMin: [1440, 60],
+  valorConsulta: null,
 }
 
 const configuracao = z.object({ ...campos, recepcao: recepcaoSchema })
@@ -80,7 +83,7 @@ export const SECOES = {
   notificacao: configuracao.pick({ notificarUsuarioId: true }),
   perguntas: z.object({ recepcao: recepcaoSchema.pick({ perguntas: true }) }),
   entrada: z.object({ recepcao: recepcaoSchema.pick({ palavrasEntrada: true }) }),
-  agendamento: z.object({ recepcao: recepcaoSchema.pick({ modoOferta: true, profissionalId: true, antecedenciaMin: true, janelaDias: true, maxPorDia: true }) }),
+  agendamento: z.object({ recepcao: recepcaoSchema.pick({ modoOferta: true, profissionalId: true, antecedenciaMin: true, janelaDias: true, maxPorDia: true, valorConsulta: true }) }),
   followup: z.object({ recepcao: recepcaoSchema.pick({ followupMin: true }) }),
   lembretes: z.object({ recepcao: recepcaoSchema.pick({ lembretesMin: true }) }),
 }

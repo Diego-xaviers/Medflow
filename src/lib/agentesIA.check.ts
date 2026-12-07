@@ -67,4 +67,11 @@ console.log('agentes: todos os checks passaram')
   assert.deepEqual(lida.recepcao.perguntas, rec.recepcao.perguntas, 'campo inválido volta ao padrão')
   assert.equal(SECOES.agendamento.safeParse({ recepcao: { ...rec.recepcao, janelaDias: 0 } }).success, false)
 }
+{
+  const rec = PADRAO_AGENTE('RECEPCAO')
+  assert.equal(rec.recepcao.valorConsulta, null, 'sem valor, a IA não fala preço')
+  assert.equal(SECOES.agendamento.safeParse({ recepcao: { ...rec.recepcao, valorConsulta: 220 } }).success, true)
+  assert.equal(SECOES.agendamento.safeParse({ recepcao: { ...rec.recepcao, valorConsulta: 0 } }).success, false)
+  assert.equal(configDoAgente({ extras: { valorConsulta: 220 } }, 'RECEPCAO').recepcao.valorConsulta, 220)
+}
 console.log('agentes: recepção verificada')

@@ -16,8 +16,14 @@ export function dadosDaClinica(clinica: string, assinatura: string, agente: Opco
 }
 
 /** Além do prompt, barra valores, ofertas e instruções de medicação reconhecíveis no texto gerado. */
-export function contemConteudoRestrito(texto: string): boolean {
-  const mensagem = normalizar(texto)
+/** `valorPermitido`: o valor da consulta que a clínica liberou; só ele passa, nunca outro valor, desconto ou promoção. */
+export function contemConteudoRestrito(texto: string, valorPermitido?: number | null): boolean {
+  let mensagem = normalizar(texto)
+  if (valorPermitido) {
+    mensagem = mensagem
+      .replace(new RegExp(`r\\$\\s*${valorPermitido}(?:,00)?(?!\\d)|\\b${valorPermitido}(?:,00)?\\s*reais\\b`, 'g'), ' ')
+      .replace(/\bprecos?\b/g, ' ')
+  }
   return /r\$|\b(?:reais|precos?|promocoes|promocao|descontos?|diagnostico)\b|\d\s*%/.test(mensagem)
     || /\b(?:pingue|aplique|use|tome)\s+(?:\d+|um[a]?|duas?|o|a|este|esse)?\s*(?:gotas?|colirio|medicamento|remedio|comprimidos?)\b/.test(mensagem)
 }
