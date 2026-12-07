@@ -2,7 +2,7 @@ import { Headphones, HeartHandshake, RotateCw, Settings2 } from 'lucide-react'
 import type { ConfigAgente, Tom } from '@/lib/agentesIA'
 
 export const FUNCAO = { POS_VENDA: 'Pós-venda', RECUPERACAO: 'Recuperação', RECEPCAO: 'Recepção' }
-export const TONS: Record<Tom, string> = { AMIGAVEL: 'Amigável', PROFISSIONAL: 'Profissional', DIRETO: 'Direto', ENTUSIASMADO: 'Entusiasmado' }
+export const TONS: Record<Tom, string> = { AMIGAVEL: 'Amigável', PROFISSIONAL: 'Profissional', DIRETO: 'Direto', ENTUSIASMADO: 'Entusiasmado', CARINHOSO: 'Carinhoso' }
 
 export interface ResumoAgente {
   config: ConfigAgente

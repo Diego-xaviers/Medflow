@@ -74,4 +74,6 @@ console.log('agentes: todos os checks passaram')
   assert.equal(SECOES.agendamento.safeParse({ recepcao: { ...rec.recepcao, valorConsulta: 0 } }).success, false)
   assert.equal(configDoAgente({ extras: { valorConsulta: 220 } }, 'RECEPCAO').recepcao.valorConsulta, 220)
 }
+assert.equal(configDoAgente({ tom: 'CARINHOSO' }, 'RECEPCAO').tom, 'CARINHOSO', 'tom carinhoso salvo é lido')
+assert.equal(SECOES.identidade.safeParse({ nome: 'Júlia', tom: 'CARINHOSO' }).success, true)
 console.log('agentes: recepção verificada')

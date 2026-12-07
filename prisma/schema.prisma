@@ -1085,6 +1085,7 @@ enum TomIA {
   PROFISSIONAL
   DIRETO
   ENTUSIASMADO
+  CARINHOSO
 }
 
 model AgenteIA {

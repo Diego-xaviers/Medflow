@@ -5,6 +5,7 @@ export const DESCRICAO_TOM = {
   PROFISSIONAL: 'Use um tom cortês e profissional.',
   DIRETO: 'Responda de forma breve e direta.',
   ENTUSIASMADO: 'Use um tom positivo e animado.',
+  CARINHOSO: 'Fale como uma recepcionista meiga, simpática e atenciosa, que quer de verdade ajudar a pessoa a resolver o problema de visão: acolha com cuidado e jeitinho, mostre que entendeu o incômodo dela e conduza com calma, sem pressa e sem melação. Fale de si no feminino ("obrigada", "fico feliz").',
 }
 
 export type Tom = keyof typeof DESCRICAO_TOM
@@ -23,7 +24,7 @@ export const HORARIO_PADRAO: BlocoHorario[] = [{ dias: [1, 2, 3, 4, 5], de: '08:
 
 const campos = {
   nome: z.string().trim().min(2).max(30),
-  tom: z.enum(['AMIGAVEL', 'PROFISSIONAL', 'DIRETO', 'ENTUSIASMADO']),
+  tom: z.enum(['AMIGAVEL', 'PROFISSIONAL', 'DIRETO', 'ENTUSIASMADO', 'CARINHOSO']),
   gatilhos: z.array(z.string().trim().min(2).max(40)).max(20),
   desinteresseNaoContatar: z.boolean(),
   horario: z.array(blocoHorario).min(1).max(4),
