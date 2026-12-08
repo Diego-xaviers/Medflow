@@ -3,6 +3,11 @@ import type { ConfigAgente, Tom } from '@/lib/agentesIA'
 
 export const FUNCAO = { POS_VENDA: 'Pós-venda', RECUPERACAO: 'Recuperação', RECEPCAO: 'Recepção' }
 export const TONS: Record<Tom, string> = { AMIGAVEL: 'Amigável', PROFISSIONAL: 'Profissional', DIRETO: 'Direto', ENTUSIASMADO: 'Entusiasmado', CARINHOSO: 'Carinhoso' }
+/** O que a tela mostra de cada tom; a instrução completa que vai para a IA fica em `DESCRICAO_TOM`. */
+export const RESUMO_TOM: Record<Tom, string> = {
+  AMIGAVEL: 'Acolhedor e amigável.', PROFISSIONAL: 'Cortês e profissional.', DIRETO: 'Breve e direto.',
+  ENTUSIASMADO: 'Positivo e animado.', CARINHOSO: 'Atencioso e cuidadoso, com calma e jeitinho.',
+}
 
 export interface ResumoAgente {
   config: ConfigAgente

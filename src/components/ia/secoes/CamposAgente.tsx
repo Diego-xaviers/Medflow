@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Plus, X } from 'lucide-react'
-import { DESCRICAO_TOM, HORARIO_PADRAO, SECOES, type ConfigAgente, type Tom } from '@/lib/agentesIA'
-import { TONS } from '../CartaoAgente'
+import { HORARIO_PADRAO, SECOES, type ConfigAgente, type Tom } from '@/lib/agentesIA'
+import { RESUMO_TOM, TONS } from '../CartaoAgente'
 
 export const NOMES_SECOES = {
   identidade: 'Identidade', gatilhos: 'Gatilhos', desinteresse: 'Desinteresse',
@@ -136,7 +136,7 @@ export default function CamposAgente({ secao, config, fuso, equipe, mudar }: {
           {(Object.keys(TONS) as Tom[]).map(tom => (
             <label key={tom} className={`cursor-pointer rounded-xl border px-3 py-3 text-sm ${config.tom === tom ? 'border-brand-500 bg-brand-50 dark:bg-brand-950/40' : 'border-neutro-200 dark:border-neutro-700'}`}>
               <input type="radio" className="accent-brand-600 mr-1.5" name="tom" checked={config.tom === tom} onChange={() => mudar({ tom })} />
-              {TONS[tom]}<span className="block text-xs text-neutro-500 mt-1">{DESCRICAO_TOM[tom]}</span>
+              {TONS[tom]}<span className="block text-xs text-neutro-500 mt-1">{RESUMO_TOM[tom]}</span>
             </label>
           ))}
         </div></fieldset>
