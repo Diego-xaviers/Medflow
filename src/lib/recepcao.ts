@@ -23,7 +23,7 @@ import { equipeDoConsultorio, notificar } from './notificacoes'
 import { LEADS_RECEPCAO_MES, RESPOSTAS_IA_POR_LEAD, temFollowupRecepcao, temIA, temRecurso, type PlanoNome } from './planos'
 import { prisma } from './prisma'
 import { avisarNoWhatsapp, enviarNaConversa, gravarEEnviar, instanciaDo, passarParaEquipe } from './conversasServidor'
-import { ErroForaDaJanela, telefoneE164, type EventoWhatsapp } from './whatsappProvedor'
+import { ErroForaDaJanela, telefoneE164, textoParaGravar, type EventoWhatsapp } from './whatsappProvedor'
 import { dentroDoHorario, doTelefone, iaAtendeLead, ORIGEM_LEAD, ORIGEM_WHATSAPP, partesDaResposta } from './whatsappRegras'
 
 export { ORIGEM_LEAD }
@@ -318,7 +318,7 @@ export async function abrirConversaDeLead(consultorioId: string, ev: Recebida) {
             select: selecao,
           })
       const gravada = await tx.mensagemIA.create({
-        data: { conversaId: conversa.id, consultorioId, direcao: 'ENTRADA', autor: 'PACIENTE', texto: ev.texto ?? '[áudio ou imagem]', idProvedor: ev.idProvedor },
+        data: { conversaId: conversa.id, consultorioId, direcao: 'ENTRADA', autor: 'PACIENTE', texto: textoParaGravar(ev), idProvedor: ev.idProvedor },
         select: { id: true, criadoEm: true },
       })
       return { conversa, gravada, estourou, semIA: !!naFila || !iaAtende }

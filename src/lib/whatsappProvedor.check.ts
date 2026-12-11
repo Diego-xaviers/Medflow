@@ -23,6 +23,7 @@ import {
   ligarNumeroMeta,
   lerEvento,
   telefoneE164,
+  textoParaGravar,
 } from './whatsappProvedor'
 
 const base = {
@@ -61,6 +62,13 @@ for (const m of [audio, imagem]) {
   const e = lerEvento(m)
   assert.equal(e.tipo === 'RECEBIDA' && e.texto, null)
   assert.equal(e.tipo, 'RECEBIDA')
+}
+// legenda, botão, lista e o que não é conversa
+assert.deepEqual([(lerEvento({ ...base, image: { caption: 'exame' } }) as any).texto, (lerEvento(imagem) as any).midia], ['exame', 'imagem'])
+assert.equal((lerEvento({ ...base, buttonsResponseMessage: { buttonId: '1', message: 'Sim' } }) as any).texto, 'Sim')
+assert.equal((lerEvento({ ...base, listResponseMessage: { title: 'Terça' } }) as any).texto, 'Terça')
+for (const extra of [{ reaction: { value: '👍' } }, { notification: 'CALL_MISSED_VOICE' }, { waitingMessage: true }]) {
+  assert.deepEqual(lerEvento({ ...base, ...extra }), { tipo: 'IGNORAR' })
 }
 // callback de status de mensagem não é mensagem
 assert.deepEqual(lerEvento({ ...base, type: 'MessageStatusCallback' }), { tipo: 'IGNORAR' })
@@ -185,8 +193,11 @@ async function main() {
   }
   assert.deepEqual(lerEventosMeta(webhook), [
     { phoneNumberId: '1234567890', evento: { tipo: 'RECEBIDA', idProvedor: 'wamid.A', telefone: '5592988887777', texto: 'Quero marcar', deMim: false, nome: 'Ana Souza' } },
-    { phoneNumberId: '1234567890', evento: { tipo: 'RECEBIDA', idProvedor: 'wamid.B', telefone: '5592988887777', texto: null, deMim: false, nome: 'Ana Souza' } },
+    { phoneNumberId: '1234567890', evento: { tipo: 'RECEBIDA', idProvedor: 'wamid.B', telefone: '5592988887777', texto: null, midia: 'áudio', deMim: false, nome: 'Ana Souza' } },
   ])
+  const meta1 = (m: object) => lerEventosMeta({ ...webhook, entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: '1' }, messages: [{ from: '559', id: 'w', ...m }] } }] }] })
+  assert.deepEqual((meta1({ type: 'image', image: { caption: 'exame' } })[0].evento as any), { tipo: 'RECEBIDA', idProvedor: 'w', telefone: '559', texto: 'exame', midia: 'imagem', deMim: false, nome: null })
+  assert.deepEqual(meta1({ type: 'reaction', reaction: { emoji: '👍' } }), [])
   // status de entrega e lixo: nada
   assert.deepEqual(lerEventosMeta({ object: 'whatsapp_business_account', entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: '1' }, statuses: [{ id: 'x' }] } }] }] }), [])
   assert.deepEqual(lerEventosMeta(null), [])
@@ -209,6 +220,21 @@ async function main() {
   assert.equal((lerEventoEvolution(upsert({ remoteJid: '5566999990000@s.whatsapp.net', fromMe: false, id: 'B' }, { message: { extendedTextMessage: { text: 'oi' } } })) as any).texto, 'oi')
   assert.equal((lerEventoEvolution(upsert({ remoteJid: '5566999990000@s.whatsapp.net', fromMe: false, id: 'C' }, { message: { imageMessage: {} } })) as any).texto, null)
   assert.equal((lerEventoEvolution(upsert({ remoteJid: '5566999990000@s.whatsapp.net', fromMe: true, id: 'D' })) as any).deMim, true)
+  // envelopes, legenda, botões e mídia
+  const evoMsg = (message: unknown) => lerEventoEvolution(upsert({ remoteJid: '5566999990000@s.whatsapp.net', fromMe: false, id: 'K' }, { message })) as any
+  assert.equal(evoMsg({ ephemeralMessage: { message: { extendedTextMessage: { text: 'temporária' } } } }).texto, 'temporária', 'mensagem temporária')
+  assert.equal(evoMsg({ viewOnceMessageV2: { message: { imageMessage: { caption: 'olha' } } } }).texto, 'olha', 'visualização única')
+  assert.equal(evoMsg({ ephemeralMessage: { message: { documentWithCaptionMessage: { message: { documentMessage: { caption: 'exame' } } } } } }).midia, 'documento')
+  assert.equal(evoMsg({ buttonsResponseMessage: { selectedDisplayText: 'Sim' } }).texto, 'Sim')
+  assert.equal(evoMsg({ listResponseMessage: { title: 'Terça' } }).texto, 'Terça')
+  const foto = evoMsg({ imageMessage: { caption: 'meu exame' } })
+  assert.deepEqual([foto.texto, foto.midia, textoParaGravar(foto)], ['meu exame', 'imagem', '[imagem] meu exame'])
+  assert.equal(textoParaGravar(evoMsg({ audioMessage: {} })), '[áudio]')
+  assert.equal(textoParaGravar(evoMsg({ stickerMessage: {} })), '[figurinha]')
+  assert.equal(textoParaGravar(evoMsg({ desconhecida: {} })), '[mensagem sem texto]')
+  assert.equal(evoMsg({ conversation: 'oi' }).midia, undefined)
+  assert.equal(lerEventoEvolution(upsert({ remoteJid: '5566999990000@s.whatsapp.net', fromMe: false, id: 'L' }, { message: null })).tipo, 'IGNORAR', 'ainda não decifrada')
+  assert.equal(evoMsg({ ephemeralMessage: { message: { reactionMessage: { text: '👍' } } } }).tipo, 'IGNORAR', 'reação temporária')
   for (const jid of ['1203630@g.us', 'status@broadcast', '1203@newsletter', '99887766@lid']) {
     assert.equal(lerEventoEvolution(upsert({ remoteJid: jid, fromMe: false, id: 'E' })).tipo, 'IGNORAR', jid)
   }

@@ -18,7 +18,7 @@ import { primeiroNome } from './ia'
 import { escreverAberturaPosVenda, responderConversa, textoLembrete, type Turno } from './iaConversa'
 import { comTrava, enviadasHoje, escreverPendentes, liberarHoje, naoContatarMais } from './lotesServidor'
 import { equipeDoConsultorio, notificar } from './notificacoes'
-import { buscarFoto, enviarTexto, telefoneE164, type EventoWhatsapp, type Instancia } from './whatsappProvedor'
+import { buscarFoto, enviarTexto, telefoneE164, textoParaGravar, type EventoWhatsapp, type Instancia } from './whatsappProvedor'
 import {
   acaoDaResposta,
   cotaDoDia,
@@ -551,8 +551,6 @@ async function enviarUma(
 // Recebimento (webhook)
 // ---------------------------------------------------------------------------
 
-const SEM_TEXTO = '[áudio ou imagem]'
-
 async function avisarEquipe(consultorioId: string, titulo: string, prioridade: 'alta' | 'normal', agente: ConfigAgente, conversaId: string) {
   const equipe = await equipeDoConsultorio(consultorioId)
   const escolhido = agente.notificarUsuarioId
@@ -721,7 +719,7 @@ export async function receberEvento(consultorioId: string, ev: EventoWhatsapp): 
         consultorioId,
         direcao: ev.deMim ? 'SAIDA' : 'ENTRADA',
         autor: ev.deMim ? 'EQUIPE' : 'PACIENTE',
-        texto: ev.texto ?? SEM_TEXTO,
+        texto: textoParaGravar(ev),
         idProvedor: ev.idProvedor,
       },
     })
@@ -816,7 +814,7 @@ async function depoisDeGravar(
     return
   }
 
-  if (ev.texto === null) return passarParaEquipe(consultorioId, id, 'Mandou áudio ou imagem', 'normal')
+  if (ev.midia || ev.texto === null) return passarParaEquipe(consultorioId, id, `Mandou ${ev.midia ?? 'mensagem sem texto'}`, 'normal')
 
   const gatilho = bateGatilho(ev.texto, agente.gatilhos)
   if (gatilho) return passarParaEquipe(consultorioId, id, `Pediu atendimento: ${gatilho}`, 'normal')

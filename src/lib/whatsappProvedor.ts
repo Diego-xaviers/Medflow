@@ -65,7 +65,7 @@ export class ErroForaDaJanela extends ErroProvedor {
 }
 
 export type EventoWhatsapp =
-  | { tipo: 'RECEBIDA'; idProvedor: string; telefone: string; texto: string | null; deMim: boolean; nome?: string | null }
+  | { tipo: 'RECEBIDA'; idProvedor: string; telefone: string; texto: string | null; deMim: boolean; nome?: string | null; midia?: string }
   | { tipo: 'CONECTOU'; numero: string | null }
   | { tipo: 'DESCONECTOU' }
   | { tipo: 'IGNORAR' }
@@ -98,6 +98,28 @@ async function chamar(i: Instancia, metodo: 'GET' | 'POST' | 'DELETE', caminho: 
 
 const objeto = (v: unknown): Record<string, unknown> | null =>
   typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : null
+
+/** Campo de mídia → nome na conversa. Os nomes mudam por provedor (Z-API, Meta, Baileys/Evolution). */
+const MIDIAS: Record<string, string> = {
+  image: 'imagem', imageMessage: 'imagem', video: 'vídeo', videoMessage: 'vídeo', ptvMessage: 'vídeo',
+  audio: 'áudio', audioMessage: 'áudio', sticker: 'figurinha', stickerMessage: 'figurinha',
+  document: 'documento', documentMessage: 'documento',
+  location: 'localização', locationMessage: 'localização', liveLocationMessage: 'localização',
+  contact: 'contato', contacts: 'contato', contactMessage: 'contato', contactsArrayMessage: 'contato',
+}
+
+/** Mídia da mensagem e a legenda dela, se houver. */
+function midiaDe(m: Record<string, unknown> | null): { midia?: string; legenda: string | null } {
+  const chave = Object.keys(m ?? {}).find((k) => k in MIDIAS)
+  const legenda = chave ? objeto(m?.[chave])?.caption : null
+  return { ...(chave && { midia: MIDIAS[chave] }), legenda: typeof legenda === 'string' && legenda.trim() ? legenda : null }
+}
+
+/** O que aparece na conversa: "[imagem] legenda", só o texto, ou um aviso de que veio sem texto. */
+export function textoParaGravar(ev: { texto: string | null; midia?: string }): string {
+  if (!ev.midia) return ev.texto ?? '[mensagem sem texto]'
+  return ev.texto ? `[${ev.midia}] ${ev.texto}` : `[${ev.midia}]`
+}
 
 async function lerJson(res: Response): Promise<unknown> {
   return res.json().catch(() => null)
@@ -207,13 +229,17 @@ export function lerEvento(corpo: unknown): EventoWhatsapp {
   if (c.type !== 'ReceivedCallback') return ignorar
   if (c.isGroup === true || c.isNewsletter === true || c.isStatusReply === true || c.broadcast === true) return ignorar
   if (typeof c.messageId !== 'string' || !c.messageId || typeof c.phone !== 'string' || !c.phone) return ignorar
+  // Reação, aviso do sistema (chamada perdida…) e "aguardando mensagem" não são conversa.
+  if (c.reaction || c.notification || c.waitingMessage === true) return ignorar
 
-  const mensagem = objeto(c.text)?.message
+  const { midia, legenda } = midiaDe(c)
+  const mensagem = objeto(c.text)?.message ?? objeto(c.buttonsResponseMessage)?.message ?? objeto(c.listResponseMessage)?.title ?? legenda
   return {
     tipo: 'RECEBIDA',
     idProvedor: c.messageId,
     telefone: c.phone,
     texto: typeof mensagem === 'string' && mensagem ? mensagem : null,
+    ...(midia && { midia }),
     deMim: c.fromMe === true,
     // Nome do perfil no WhatsApp: só para batizar o lead novo, a IA confirma o nome na conversa.
     nome: typeof c.senderName === 'string' && c.senderName.trim() ? c.senderName.trim().slice(0, 80) : null,
@@ -290,16 +316,19 @@ export function lerEventosMeta(corpo: unknown): { phoneNumberId: string; evento:
       for (const bruto of v.messages) {
         const msg = objeto(bruto)
         if (typeof msg?.id !== 'string' || !msg.id || typeof msg.from !== 'string' || !msg.from) continue
+        if (msg.type === 'reaction' || msg.type === 'system') continue
+        const { midia, legenda } = midiaDe(typeof msg.type === 'string' ? { [msg.type]: msg[msg.type] } : null)
         const corpoTexto = msg.type === 'text' ? objeto(msg.text)?.body
           : msg.type === 'button' ? objeto(msg.button)?.text
           : msg.type === 'interactive' ? (objeto(objeto(msg.interactive)?.button_reply)?.title ?? objeto(objeto(msg.interactive)?.list_reply)?.title)
-          : null
+          : legenda
         const nome = objeto(contatos.find((ct) => ct?.wa_id === msg.from)?.profile)?.name
         saida.push({ phoneNumberId, evento: {
           tipo: 'RECEBIDA',
           idProvedor: msg.id,
           telefone: msg.from,
           texto: typeof corpoTexto === 'string' && corpoTexto ? corpoTexto : null,
+          ...(midia && { midia }),
           deMim: false,
           nome: typeof nome === 'string' && nome.trim() ? nome.trim().slice(0, 80) : null,
         } })
@@ -391,16 +420,27 @@ export function lerEventoEvolution(corpo: unknown): EventoWhatsapp {
   const telefone = jid.split('@')[0].replace(/\D/g, '')
   if (!telefone) return ignorar
 
-  const msg = objeto(dados.message)
-  // Apagar para todos, edição e reação chegam como mensagem: não são conversa nova.
-  if (msg?.protocolMessage || msg?.reactionMessage) return ignorar
-  const texto = msg?.conversation ?? objeto(msg?.extendedTextMessage)?.text
+  let msg = objeto(dados.message)
+  // Mensagem temporária, de visualização única, editada ou documento com legenda vêm num envelope.
+  for (let i = 0; i < 3 && msg; i++) {
+    const dentro = objeto(objeto(msg.ephemeralMessage ?? msg.viewOnceMessage ?? msg.viewOnceMessageV2 ?? msg.viewOnceMessageV2Extension
+      ?? msg.documentWithCaptionMessage ?? msg.editedMessage)?.message)
+    if (!dentro) break
+    msg = dentro
+  }
+  // Sem conteúdo (ainda não decifrada: a versão legível chega depois com o mesmo id),
+  // apagar para todos, edição e reação: não são conversa nova.
+  if (!msg || msg.protocolMessage || msg.reactionMessage) return ignorar
+  const { midia, legenda } = midiaDe(msg)
+  const texto = msg.conversation ?? objeto(msg.extendedTextMessage)?.text ?? objeto(msg.buttonsResponseMessage)?.selectedDisplayText
+    ?? objeto(msg.templateButtonReplyMessage)?.selectedDisplayText ?? objeto(msg.listResponseMessage)?.title ?? legenda
   const nome = dados.pushName
   return {
     tipo: 'RECEBIDA',
     idProvedor: id,
     telefone,
     texto: typeof texto === 'string' && texto ? texto : null,
+    ...(midia && { midia }),
     deMim: chave?.fromMe === true,
     nome: typeof nome === 'string' && nome.trim() ? nome.trim().slice(0, 80) : null,
   }
